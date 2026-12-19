@@ -5,14 +5,15 @@ import r404a from '../data/pt/r-404a.json';
 import r32 from '../data/pt/r-32.json';
 import r454b from '../data/pt/r-454b.json';
 import r407c from '../data/pt/r-407c.json';
+import { $, all, show } from './dom.js';
+import { startScanner } from './scan.js';
+import { startUnits } from './units.js';
 import { saturationPressure, saturationTemp } from './lib/pt.js';
 import {
   GREEN_LIMIT, MIN_TARGET_SUPERHEAT, YELLOW_LIMIT, parseReading, status, subcool, superheat, targetSuperheat,
 } from './lib/calc.js';
 
 const tables = [r410a, r22, r134a, r404a, r32, r454b, r407c];
-const $ = (id) => document.getElementById(id);
-const all = (selector) => [...document.querySelectorAll(selector)];
 const read = (id) => parseReading($(id).value);
 
 let table = tables[0];
@@ -109,9 +110,21 @@ function chooseDevice(name) {
   update();
 }
 
-function show(id) {
-  for (const s of ['home', 'charging', 'safety']) $(s).hidden = s !== id;
-  window.scrollTo(0, 0);
+function currentReading() {
+  const suctionLine = read('suction-line');
+  const liquidLine = read('liquid-line');
+  const suctionPsig = read('suction-psig');
+  const headPsig = read('head-psig');
+  return {
+    date: new Date().toISOString(),
+    refrigerant: table.refrigerant,
+    suctionPsig,
+    suctionLine,
+    headPsig,
+    liquidLine,
+    superheat: superheat(suctionLine, saturationTemp(table, suctionPsig, 'dew')),
+    subcool: subcool(saturationTemp(table, headPsig, 'bubble'), liquidLine),
+  };
 }
 
 for (const t of tables) $('refrigerant').add(new Option(t.refrigerant, t.refrigerant));
@@ -136,12 +149,21 @@ $('suction-sign').addEventListener('click', () => {
   field.value = text.startsWith('-') ? text.slice(1) : `-${text}`;
   update();
 });
-all('input[type="text"]').forEach((i) => i.addEventListener('input', update));
+all('#charging input[type="text"]').forEach((i) => i.addEventListener('input', update));
 $('slider').addEventListener('input', updateSlider);
 $('refrigerant').addEventListener('change', chooseRefrigerant);
 
 chooseDevice(null);
 chooseRefrigerant();
+startUnits({ currentReading });
+startScanner({
+  refrigerants: tables.map((t) => t.refrigerant),
+  openCalculator(refrigerant) {
+    $('refrigerant').value = refrigerant;
+    chooseRefrigerant();
+    show('charging');
+  },
+});
 
 // Keeps a copy of the app on the phone so it opens with no signal.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
