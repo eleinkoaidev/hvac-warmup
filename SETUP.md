@@ -17,7 +17,7 @@ Terms: https://ai.google.dev/gemini-api/terms
 3. Build command: `npm run build`. Output folder: `dist`.
 
 ## 3. Add two secrets
-In the Pages project settings, find "Variables and Secrets" and add both as type Secret:
+Go to Settings, then Variables and Secrets, then Add. Choose Encrypt for both:
 - `GEMINI_API_KEY`: the key from step 1
 - `TEAM_PASSCODE`: a long passcode you make up, at least 12 characters
 
