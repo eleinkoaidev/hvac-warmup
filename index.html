@@ -2,827 +2,168 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HVAC Tech's Pocket Guide</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        attic: {
-                            dark: '#1a1a1a',
-                            darker: '#121212',
-                            panel: '#252525',
-                            neonBlue: '#00f3ff',
-                            neonYellow: '#ffe600',
-                            text: '#e0e0e0'
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-
-        body {
-            background-color: #1a1a1a;
-            /* Fallback */
-        }
-
-        /* Custom scrollbar for a "tech" feel */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #121212;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #333;
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #00f3ff;
-        }
-
-        /* Dynamic Accent Classes */
-        :root {
-            --attic-accent: #e76f8e;
-            /* Default R-410A Rose */
-        }
-
-        .bg-attic-accent {
-            background-color: var(--attic-accent) !important;
-        }
-
-        .border-attic-accent {
-            border-color: var(--attic-accent) !important;
-        }
-
-        .text-attic-accent {
-            color: var(--attic-accent) !important;
-        }
-
-        .shadow-accent {
-            box-shadow: 0 0 20px rgba(var(--accent-rgb), 0.4);
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#121212">
+  <link rel="icon" type="image/png" href="/icon-512.png">
+  <link rel="apple-touch-icon" href="/icon-512.png">
+  <title>HVAC Pocket Guide</title>
+  <link rel="stylesheet" href="/src/style.css">
+  <script type="module" src="/src/main.js"></script>
 </head>
 
-<body class="bg-attic-dark text-attic-text font-sans min-h-screen flex flex-col">
+<body class="bg-attic-dark text-attic-text font-sans min-h-screen">
+  <header class="bg-attic-darker border-b border-attic-blue/30 p-4">
+    <h1 class="mx-auto max-w-3xl text-xl font-bold text-attic-blue tracking-wider uppercase">
+      HVAC <span class="text-white">Pocket Guide</span>
+    </h1>
+  </header>
 
-    <!-- Header -->
-    <header
-        class="bg-attic-darker border-b border-attic-neonBlue/30 p-4 sticky top-0 z-50 shadow-lg shadow-attic-neonBlue/5">
-        <div class="container mx-auto flex justify-between items-center">
-            <h1 class="text-xl md:text-2xl font-bold text-attic-neonBlue tracking-wider uppercase">
-                HVAC <span class="text-white">Pocket Guide</span>
-            </h1>
-            <div class="w-3 h-3 rounded-full bg-attic-neonYellow animate-pulse shadow-[0_0_10px_#ffe600]"></div>
+  <main class="mx-auto max-w-3xl p-4 pb-16">
+
+    <nav id="home" class="grid gap-5" aria-label="Main menu">
+      <img src="/icon-512.png" alt="" width="512" height="512" class="mx-auto size-44 rounded-3xl border border-gray-700">
+      <button class="home-button border-l-attic-blue" data-open="charging">
+        <span class="block text-2xl font-bold text-white">Superheat and Subcool</span>
+        <span class="mt-2 block text-gray-300">Enter gauge pressures and line temperatures. Includes the PT chart.</span>
+      </button>
+      <button class="home-button border-l-red-500" data-open="safety">
+        <span class="block text-2xl font-bold text-white">Safety Tips</span>
+        <span class="mt-2 block text-gray-300">Lockout, capacitors and protective gear.</span>
+      </button>
+    </nav>
+
+    <section id="charging" hidden>
+      <div class="flex items-center justify-between gap-4 mb-4">
+        <h2 class="text-2xl font-bold text-attic-blue">Superheat and Subcool</h2>
+        <button class="back" data-home>&larr; Back</button>
+      </div>
+
+      <div class="panel mb-4">
+        <label class="field-label" for="refrigerant">Refrigerant</label>
+        <select id="refrigerant" class="field"></select>
+        <p id="unverified" class="mt-3"><span class="badge">UNVERIFIED</span>
+          <span class="text-sm text-gray-200">Check against a trusted PT chart before relying on it.</span></p>
+        <p id="a2l" class="mt-3 rounded-lg border-2 border-orange-400 p-3 font-bold text-orange-300">
+          A2L mildly flammable, follow manufacturer and local code</p>
+        <p class="mt-3 text-sm text-gray-300">Source: <a id="source" class="underline" target="_blank" rel="noopener"></a>
+          <span id="retrieved"></span></p>
+      </div>
+
+      <div class="sticky top-0 z-10 -mx-4 mb-4 border-y border-attic-blue/30 bg-attic-darker px-4 py-4">
+        <div class="grid grid-cols-2 gap-4 text-center" aria-live="polite">
+          <div>
+            <div class="font-black text-white">Superheat</div>
+            <output id="sh" class="block text-5xl font-black leading-tight">--</output>
+            <div id="sh-note" class="text-sm font-bold"></div>
+          </div>
+          <div>
+            <div class="font-black text-white">Subcool</div>
+            <output id="sc" class="block text-5xl font-black leading-tight">--</output>
+            <div id="sc-note" class="text-sm font-bold"></div>
+          </div>
         </div>
-    </header>
+      </div>
 
-    <!-- Main Content -->
-    <main class="flex-grow container mx-auto p-4 md:p-6 lg:p-8">
+      <div class="panel mb-4 grid gap-5 sm:grid-cols-2">
+        <div>
+          <label class="field-label" for="suction-psig">Suction pressure (psig)</label>
+          <input id="suction-psig" class="field" type="text" inputmode="decimal" autocomplete="off">
+          <p id="suction-sat" class="mt-2 text-sm text-gray-200"></p>
+        </div>
+        <div>
+          <label class="field-label" for="suction-line">Suction line temp (°F)</label>
+          <input id="suction-line" class="field" type="text" inputmode="decimal" autocomplete="off">
+        </div>
+        <div>
+          <label class="field-label" for="head-psig">Head (liquid) pressure (psig)</label>
+          <input id="head-psig" class="field" type="text" inputmode="decimal" autocomplete="off">
+          <p id="head-sat" class="mt-2 text-sm text-gray-200"></p>
+        </div>
+        <div>
+          <label class="field-label" for="liquid-line">Liquid line temp (°F)</label>
+          <input id="liquid-line" class="field" type="text" inputmode="decimal" autocomplete="off">
+        </div>
+        <p id="swap-warning" class="red font-bold sm:col-span-2" hidden>
+          Head pressure should be higher than suction pressure. Check that the readings are not swapped.</p>
+      </div>
 
-        <!-- Navigation Buttons -->
-        <div id="dashboard" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <!-- PT Chart Button -->
-            <button onclick="showSection('pt-chart')"
-                class="group relative overflow-hidden bg-attic-panel p-8 rounded-xl border border-gray-700 hover:border-attic-neonBlue transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(0,243,255,0.15)] text-left">
-                <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-attic-neonBlue" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                    </svg>
-                </div>
-                <h2 class="text-2xl font-bold text-white mb-2 group-hover:text-attic-neonBlue transition-colors">PT
-                    Chart</h2>
-                <p class="text-gray-400 text-sm">Pressure & Temperature relationships for common refrigerants.</p>
-                <div
-                    class="mt-4 w-12 h-1 bg-attic-neonBlue rounded-full group-hover:w-full transition-all duration-500">
-                </div>
-            </button>
+      <div class="panel mb-4">
+        <h3 class="field-label">Metering device</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <button class="choice" data-device="piston" aria-pressed="false">Fixed orifice (piston)</button>
+          <button class="choice" data-device="txv" aria-pressed="false">TXV</button>
+        </div>
+        <p id="device-why" class="mt-3 text-gray-200"></p>
 
-            <!-- Error Codes Button -->
-            <button onclick="showSection('error-codes')"
-                class="group relative overflow-hidden bg-attic-panel p-8 rounded-xl border border-gray-700 hover:border-attic-neonYellow transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(255,230,0,0.15)] text-left">
-                <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-attic-neonYellow" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                </div>
-                <h2 class="text-2xl font-bold text-white mb-2 group-hover:text-attic-neonYellow transition-colors">
-                    Common Errors</h2>
-                <p class="text-gray-400 text-sm">Quick lookup for LED flash codes and system faults.</p>
-                <div
-                    class="mt-4 w-12 h-1 bg-attic-neonYellow rounded-full group-hover:w-full transition-all duration-500">
-                </div>
-            </button>
-
-            <!-- Safety Tips Button -->
-            <button onclick="showSection('safety-tips')"
-                class="group relative overflow-hidden bg-attic-panel p-8 rounded-xl border border-gray-700 hover:border-red-500 transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_0_20px_rgba(239,68,68,0.15)] text-left">
-                <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-red-500" fill="none"
-                        viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                    </svg>
-                </div>
-                <h2 class="text-2xl font-bold text-white mb-2 group-hover:text-red-500 transition-colors">Safety Tips
-                </h2>
-                <p class="text-gray-400 text-sm">Critical reminders, lockout/tagout, and PPE checklist.</p>
-                <div class="mt-4 w-12 h-1 bg-red-500 rounded-full group-hover:w-full transition-all duration-500"></div>
-            </button>
+        <div id="piston-target" class="mt-5 grid gap-5" hidden>
+          <div>
+            <label class="field-label" for="outdoor-db">Outdoor dry bulb (°F)</label>
+            <input id="outdoor-db" class="field" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+          <div>
+            <label class="field-label" for="indoor-wb">Indoor wet bulb (°F)</label>
+            <input id="indoor-wb" class="field" type="text" inputmode="decimal" autocomplete="off">
+            <p class="my-3 text-sm text-gray-200">Presets are rough estimates. Measure wet bulb before adjusting charge.</p>
+            <div class="grid grid-cols-3 gap-3">
+              <button class="choice" data-wb="62" aria-pressed="false">Dry 62°</button>
+              <button class="choice" data-wb="67" aria-pressed="false">Std 67°</button>
+              <button class="choice" data-wb="72" aria-pressed="false">Humid 72°</button>
+            </div>
+          </div>
+          <p class="text-lg font-bold text-white">Target superheat: <span id="target-sh" class="text-attic-yellow">--</span></p>
         </div>
 
-        <!-- Section: PT Chart -->
-        <section id="pt-chart" class="hidden animate-fade-in-up">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-                <div>
-                    <h2 class="text-3xl font-bold text-attic-neonBlue">Interactive PT</h2>
-                    <div class="text-gray-500 text-xs font-mono mt-1 uppercase tracking-widest">Diagnostic Companion
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-4 w-full md:w-auto">
-                    <!-- Refrigerant Selector -->
-                    <div class="relative flex-1 md:flex-none">
-                        <select id="ref-selector"
-                            class="w-full md:w-48 bg-attic-panel border border-gray-700 rounded-lg p-3 text-sm font-bold text-[#e76f8e] focus:border-attic-neonBlue focus:outline-none transition-all appearance-none cursor-pointer pr-10 shadow-lg">
-                            <option value="R-410A" style="color: #e76f8e;">R-410A (Rose)</option>
-                            <option value="R-22" style="color: #a0ce4e;">R-22 (Green)</option>
-                            <option value="R-134a" style="color: #4daed0;">R-134a (Blue)</option>
-                            <option value="R-404A" style="color: #f58220;">R-404A (Orange)</option>
-                            <option value="R-32" style="color: #8bb8e8;">R-32 (Sky)</option>
-                        </select>
-                        <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <button onclick="showDashboard()"
-                        class="px-4 py-3 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors border border-gray-600 shadow-lg">
-                        &larr;
-                    </button>
-                </div>
-            </div>
-
-            <!-- Sticky Results Bar -->
-            <div
-                class="sticky top-0 z-30 bg-attic-dark/95 backdrop-blur-md -mx-4 px-4 py-6 border-b border-attic-neonBlue/20 shadow-2xl mb-8">
-                <div class="max-w-4xl mx-auto grid grid-cols-2 gap-4">
-                    <div class="text-center">
-                        <div class="text-sm uppercase text-white font-black tracking-widest mb-1">Actual Superheat
-                        </div>
-                        <div id="val-actual-sh" class="text-6xl font-black text-white leading-none">--</div>
-                        <div id="sh-delta" class="text-sm font-mono mt-2 hidden">--</div>
-                    </div>
-                    <div class="text-center">
-                        <div class="text-sm uppercase text-white font-black tracking-widest mb-1">Actual Subcool
-                        </div>
-                        <div id="val-actual-sc" class="text-6xl font-black text-white leading-none">--</div>
-                        <div id="sc-delta" class="text-sm font-mono mt-2 hidden">--</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Line Measurements Inputs -->
-            <div class="bg-attic-panel p-6 rounded-2xl border border-gray-700 shadow-xl mb-6">
-                <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">Line Measurements</h3>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-[10px] uppercase text-gray-400 mb-1">Suction Line (°F)</label>
-                        <input type="number" id="input-slt" placeholder="55" value="55"
-                            class="w-full bg-attic-darker border border-gray-600 rounded-lg p-3 text-white focus:border-attic-neonYellow focus:outline-none transition-colors">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] uppercase text-gray-400 mb-1">Liquid Line (°F)</label>
-                        <input type="number" id="input-llt" placeholder="90" value="90"
-                            class="w-full bg-attic-darker border border-gray-600 rounded-lg p-3 text-white focus:border-attic-neonYellow focus:outline-none transition-colors">
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-attic-panel rounded-2xl border border-gray-700 p-8 shadow-2xl relative overflow-hidden">
-                <!-- Background Glow -->
-                <div class="absolute -top-24 -right-24 w-64 h-64 bg-attic-neonYellow/5 rounded-full blur-3xl"></div>
-
-                <div class="flex flex-col items-center justify-center space-y-8 relative z-10">
-                    <!-- Readout -->
-                    <div class="text-center">
-                        <div id="psi-readout"
-                            class="text-7xl md:text-9xl font-black text-attic-neonYellow tabular-nums drop-shadow-[0_0_15px_rgba(255,230,0,0.3)]">
-                            118.0
-                        </div>
-                        <div class="text-attic-neonYellow/60 font-mono tracking-widest uppercase text-sm mt-2">PSI
-                            (SATURATION)</div>
-                    </div>
-
-                    <!-- Temp Display -->
-                    <div class="flex items-center gap-4">
-                        <span class="text-gray-500 text-xl font-mono">TEMP:</span>
-                        <span id="temp-display" class="text-4xl font-bold text-white tabular-nums">40.0°F</span>
-                    </div>
-
-                    <!-- Custom Slider Container -->
-                    <div class="w-full max-w-2xl px-4 py-8">
-                        <div id="slider-track"
-                            class="h-4 bg-attic-darker rounded-full relative cursor-pointer border border-gray-800">
-                            <!-- Progress Fill -->
-                            <div id="slider-fill"
-                                class="absolute h-full bg-attic-neonBlue rounded-full shadow-[0_0_10px_rgba(0,243,255,0.5)]"
-                                style="width: 25%"></div>
-                            <!-- Handle -->
-                            <div id="slider-handle"
-                                class="absolute w-10 h-10 -top-3 -ml-5 bg-white rounded-full border-4 border-attic-neonBlue shadow-xl transition-transform active:scale-110 flex items-center justify-center"
-                                style="left: 25%">
-                                <div class="w-1 h-4 bg-attic-neonBlue rounded-full mx-0.5"></div>
-                                <div class="w-1 h-4 bg-attic-neonBlue rounded-full mx-0.5"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Instructions -->
-                    <div class="text-center space-y-2">
-                        <div id="mode-indicator"
-                            class="inline-block px-3 py-1 rounded-full bg-gray-800 text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 transition-colors">
-                            Mode: Standard (5° Step)
-                        </div>
-                        <p class="text-gray-500 text-xs italic">
-                            Hold handle and slide <span class="text-attic-neonBlue font-bold">UP</span> to fine-tune
-                            (0.1° step)
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="mt-6 space-y-6">
-                <!-- Target Superheat & Subcool Row -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Target Superheat Calculator -->
-                    <div
-                        class="bg-attic-panel p-6 rounded-2xl border border-gray-700 shadow-xl relative overflow-hidden">
-                        <div class="flex justify-between items-start mb-4">
-                            <h3 class="text-[10px] md:text-sm font-bold text-gray-500 uppercase tracking-widest">Target
-                                Superheat <span class="block md:inline opacity-70">(Suction Side)</span></h3>
-                            <div id="target-sh-display"
-                                class="text-4xl font-black text-attic-neonYellow drop-shadow-[0_0_8px_rgba(255,230,0,0.3)]">
-                                --</div>
-                        </div>
-                        <div class="space-y-4">
-                            <!-- Outdoor Dry Bulb Input (Moved Up) -->
-                            <div>
-                                <label class="block text-xs uppercase text-gray-400 mb-1">Outdoor Dry Bulb (°F)</label>
-                                <input type="number" id="input-odb" placeholder="95" value="95"
-                                    class="w-full bg-attic-darker border border-gray-600 rounded-lg p-3 text-white focus:border-attic-neonBlue focus:outline-none transition-colors">
-                            </div>
-
-                            <!-- Indoor Wet Bulb Input -->
-                            <div>
-                                <label class="block text-xs uppercase text-gray-400 mb-1">Indoor Wet Bulb (°F)</label>
-                                <input type="number" id="input-iwb" placeholder="67" value="67"
-                                    class="w-full bg-attic-darker border border-gray-600 rounded-lg p-3 text-white focus:border-attic-neonBlue focus:outline-none transition-colors">
-                            </div>
-
-                            <!-- Quick Set Baselines Indicator -->
-                            <div class="pt-2">
-                                <div class="flex items-center gap-2 mb-2">
-                                    <div class="h-px flex-grow bg-gray-700/50"></div>
-                                    <span
-                                        class="text-sm uppercase font-black text-gray-300 tracking-tighter whitespace-nowrap">Baseline
-                                        Defaults</span>
-                                    <div class="h-px flex-grow bg-gray-700/50"></div>
-                                </div>
-                                <p
-                                    class="text-xs md:text-sm text-gray-300 mb-4 text-center italic tracking-tight font-medium">
-                                    Tap a baseline for quick lookup, or enter measured values above manually.</p>
-
-                                <div class="grid grid-cols-3 gap-3">
-                                    <button
-                                        class="iwb-quick-set py-5 rounded-xl bg-gray-800 border-2 border-gray-700 text-lg font-black text-white hover:bg-gray-700 transition-all shadow-lg"
-                                        data-value="62">DRY (62°)</button>
-                                    <button
-                                        class="iwb-quick-set py-5 rounded-xl bg-attic-accent border-4 border-white text-lg font-black text-black hover:opacity-90 transition-all shadow-lg shadow-white/20"
-                                        data-value="67">STD (67°)</button>
-                                    <button
-                                        class="iwb-quick-set py-5 rounded-xl bg-gray-800 border-2 border-gray-700 text-lg font-black text-white hover:bg-gray-700 transition-all shadow-lg"
-                                        data-value="72">HUMID (72°)</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Target Subcool Input -->
-                    <div class="bg-attic-panel p-6 rounded-2xl border border-gray-700 shadow-xl">
-                        <div class="flex justify-between items-start mb-4">
-                            <h3 class="text-[10px] md:text-sm font-bold text-gray-500 uppercase tracking-widest">Target
-                                Subcool <span class="block md:inline opacity-70">(Liquid Side)</span></h3>
-                            <div id="target-sc-display"
-                                class="text-4xl font-black text-attic-neonBlue drop-shadow-[0_0_8px_rgba(0,243,255,0.3)]">
-                                --</div>
-                        </div>
-                        <div class="space-y-4">
-                            <label class="block text-xs uppercase text-gray-400 mb-1">Manufacturer Spec (°F)</label>
-                            <input type="number" id="input-target-sc" placeholder="10" value="10"
-                                class="w-full bg-attic-darker border border-gray-600 rounded-lg p-3 text-white focus:border-attic-neonBlue focus:outline-none transition-colors">
-                            <p class="text-[10px] text-gray-500 italic">Common range: 8°F to 12°F</p>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- Section: Error Codes -->
-        <section id="error-codes" class="hidden animate-fade-in-up">
-            <div class="flex justify-between items-center mb-6">
-                <h2 class="text-3xl font-bold text-attic-neonYellow">Common Error Codes</h2>
-                <button onclick="showDashboard()"
-                    class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors border border-gray-600">
-                    &larr; Back
-                </button>
-            </div>
-
-            <div class="space-y-4">
-                <!-- Error Item -->
-                <div
-                    class="bg-attic-panel p-5 rounded-xl border border-gray-700 hover:border-attic-neonYellow transition-colors flex items-start gap-4">
-                    <div class="bg-attic-neonYellow/10 text-attic-neonYellow p-3 rounded-lg shrink-0">
-                        <span class="font-bold text-xl">01</span>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-white text-lg">Ignition Failure</h3>
-                        <p class="text-gray-400 mt-1">System failed to detect flame. Check: Gas supply, flame sensor
-                            (clean/replace), igniter resistance.</p>
-                    </div>
-                </div>
-
-                <!-- Error Item -->
-                <div
-                    class="bg-attic-panel p-5 rounded-xl border border-gray-700 hover:border-attic-neonYellow transition-colors flex items-start gap-4">
-                    <div class="bg-attic-neonYellow/10 text-attic-neonYellow p-3 rounded-lg shrink-0">
-                        <span class="font-bold text-xl">02</span>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-white text-lg">Pressure Switch Open</h3>
-                        <p class="text-gray-400 mt-1">Draft inducer problem. Check: Blocked flue, inducer motor amp
-                            draw, cracked hose to pressure switch.</p>
-                    </div>
-                </div>
-
-                <!-- Error Item -->
-                <div
-                    class="bg-attic-panel p-5 rounded-xl border border-gray-700 hover:border-attic-neonYellow transition-colors flex items-start gap-4">
-                    <div class="bg-attic-neonYellow/10 text-attic-neonYellow p-3 rounded-lg shrink-0">
-                        <span class="font-bold text-xl">03</span>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-white text-lg">Limit Switch Open</h3>
-                        <p class="text-gray-400 mt-1">System overheating. Check: Dirty filter, blocked returns, blower
-                            motor capacitor/failure.</p>
-                    </div>
-                </div>
-
-                <!-- Error Item -->
-                <div
-                    class="bg-attic-panel p-5 rounded-xl border border-gray-700 hover:border-attic-neonYellow transition-colors flex items-start gap-4">
-                    <div class="bg-attic-neonYellow/10 text-attic-neonYellow p-3 rounded-lg shrink-0">
-                        <span class="font-bold text-xl">04</span>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-white text-lg">Rollout Switch Open</h3>
-                        <p class="text-gray-400 mt-1">Flame rollout detected. <span
-                                class="text-red-400 font-bold uppercase">Critical Safety Issue.</span> Check: Heat
-                            exchanger for cracks, proper draft.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Section: Safety Tips -->
-        <section id="safety-tips" class="hidden animate-fade-in-up">
-            <div class="flex justify-between items-center mb-6">
-                <h2 class="text-3xl font-bold text-red-500">Safety Tips</h2>
-                <button onclick="showDashboard()"
-                    class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors border border-gray-600">
-                    &larr; Back
-                </button>
-            </div>
-
-            <div class="bg-attic-panel rounded-xl border border-gray-700 p-6 md:p-8">
-                <ul class="space-y-6">
-                    <li class="flex items-start gap-4">
-                        <div class="mt-1 bg-red-500/20 p-2 rounded-full text-red-500">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h3 class="text-xl font-bold text-white">LOTO (Lockout / Tagout)</h3>
-                            <p class="text-gray-400 mt-1">ALWAYS disconnect power and lock the disconnect before
-                                servicing any moving parts or electrical connections. Verify dead with a meter.</p>
-                        </div>
-                    </li>
-
-                    <li class="flex items-start gap-4">
-                        <div class="mt-1 bg-red-500/20 p-2 rounded-full text-red-500">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M13 10V3L4 14h7v7l9-11h-7z" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h3 class="text-xl font-bold text-white">Capacitor Safety</h3>
-                            <p class="text-gray-400 mt-1">Capacitors hold a charge even after power is off. Short the
-                                terminals with a screwdriver (using the insulated handle) before touching.</p>
-                        </div>
-                    </li>
-
-                    <li class="flex items-start gap-4">
-                        <div class="mt-1 bg-red-500/20 p-2 rounded-full text-red-500">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h3 class="text-xl font-bold text-white">PPE Checklist</h3>
-                            <p class="text-gray-400 mt-1">Gloves for sheet metal. Safety glasses for
-                                refrigerant/brazing. Non-slip shoes for attics/ladders.</p>
-                        </div>
-                    </li>
-                </ul>
-            </div>
-        </section>
-
-    </main>
-
-    <footer class="text-center p-6 text-gray-600 text-xs text-attic-darker font-mono">
-        <div class="text-gray-500">VERSION 1.0 // HVAC TECH COMPANION</div>
-    </footer>
-
-    <script>
-        const sections = ['pt-chart', 'error-codes', 'safety-tips'];
-        const dashboard = document.getElementById('dashboard');
-
-        // Elements
-        const sliderTrack = document.getElementById('slider-track');
-        const sliderHandle = document.getElementById('slider-handle');
-        const sliderFill = document.getElementById('slider-fill');
-        const psiReadout = document.getElementById('psi-readout');
-        const tempDisplay = document.getElementById('temp-display');
-        const modeIndicator = document.getElementById('mode-indicator');
-
-        const inputIWB = document.getElementById('input-iwb');
-        const inputODB = document.getElementById('input-odb');
-        const inputTargetSC = document.getElementById('input-target-sc');
-        const inputSLT = document.getElementById('input-slt');
-        const inputLLT = document.getElementById('input-llt');
-
-        const targetSHDisplay = document.getElementById('target-sh-display');
-        const targetSCDisplay = document.getElementById('target-sc-display');
-        const valActualSH = document.getElementById('val-actual-sh');
-        const valActualSC = document.getElementById('val-actual-sc');
-        const shDelta = document.getElementById('sh-delta');
-        const scDelta = document.getElementById('sc-delta');
-
-        const ptProfiles = {
-            'R-410A': {
-                color: '#e76f8e', // Rose
-                data: [
-                    { t: 0, p: 48.0 }, { t: 10, p: 61.8 }, { t: 20, p: 78.4 },
-                    { t: 30, p: 97.5 }, { t: 40, p: 118.0 }, { t: 50, p: 142.0 },
-                    { t: 60, p: 170.0 }, { t: 70, p: 201.0 }, { t: 80, p: 235.0 },
-                    { t: 90, p: 274.0 }, { t: 100, p: 317.0 }, { t: 110, p: 365.0 },
-                    { t: 120, p: 418.0 }, { t: 130, p: 476.0 }, { t: 140, p: 541.0 }
-                ]
-            },
-            'R-22': {
-                color: '#a0ce4e', // Green
-                data: [
-                    { t: 0, p: 26.3 }, { t: 10, p: 32.8 }, { t: 20, p: 43.1 },
-                    { t: 30, p: 55.0 }, { t: 40, p: 68.3 }, { t: 50, p: 85.4 },
-                    { t: 60, p: 101.6 }, { t: 70, p: 121.4 }, { t: 80, p: 142.9 },
-                    { t: 90, p: 167.0 }, { t: 100, p: 194.2 }, { t: 110, p: 226.4 },
-                    { t: 120, p: 260.0 }, { t: 130, p: 297.0 }, { t: 140, p: 337.5 }
-                ]
-            },
-            'R-134a': {
-                color: '#4daed0', // Blue
-                data: [
-                    { t: 0, p: 6.5 }, { t: 10, p: 12.0 }, { t: 20, p: 18.4 },
-                    { t: 30, p: 26.1 }, { t: 40, p: 35.0 }, { t: 50, p: 45.3 },
-                    { t: 60, p: 57.3 }, { t: 70, p: 70.9 }, { t: 80, p: 86.4 },
-                    { t: 90, p: 103.9 }, { t: 100, p: 123.6 }, { t: 110, p: 145.6 },
-                    { t: 120, p: 170.3 }, { t: 130, p: 197.6 }, { t: 140, p: 227.9 }
-                ]
-            },
-            'R-404A': {
-                color: '#f58220', // Orange
-                data: [
-                    { t: 0, p: 32.6 }, { t: 10, p: 42.4 }, { t: 20, p: 54.5 },
-                    { t: 30, p: 68.4 }, { t: 40, p: 85.4 }, { t: 50, p: 103.0 },
-                    { t: 60, p: 123.0 }, { t: 70, p: 147.0 }, { t: 80, p: 160.1 },
-                    { t: 90, p: 202.0 }, { t: 100, p: 234.6 }, { t: 110, p: 289.0 },
-                    { t: 120, p: 331.0 }, { t: 130, p: 377.0 }, { t: 140, p: 426.0 }
-                ]
-            },
-            'R-32': {
-                color: '#8bb8e8', // Sky
-                data: [
-                    { t: 0, p: 49.3 }, { t: 10, p: 63.5 }, { t: 20, p: 80.0 },
-                    { t: 30, p: 99.1 }, { t: 40, p: 121.0 }, { t: 50, p: 145.9 },
-                    { t: 60, p: 174.1 }, { t: 70, p: 205.8 }, { t: 80, p: 241.5 },
-                    { t: 90, p: 281.3 }, { t: 100, p: 325.7 }, { t: 110, p: 374.9 },
-                    { t: 120, p: 429.3 }, { t: 130, p: 489.4 }, { t: 140, p: 555.7 }
-                ]
-            }
-        };
-
-        let activeRef = 'R-410A';
-        const refSelector = document.getElementById('ref-selector');
-
-        function calculatePressure(temp) {
-            const data = ptProfiles[activeRef].data;
-            for (let i = 0; i < data.length - 1; i++) {
-                if (temp >= data[i].t && temp <= data[i + 1].t) {
-                    const t0 = data[i].t;
-                    const p0 = data[i].p;
-                    const t1 = data[i + 1].t;
-                    const p1 = data[i + 1].p;
-                    return p0 + (p1 - p0) * (temp - t0) / (t1 - t0);
-                }
-            }
-            if (temp < data[0].t) return data[0].p;
-            return data[data.length - 1].p;
-        }
-
-        refSelector.addEventListener('change', (e) => {
-            activeRef = e.target.value;
-            const refColor = ptProfiles[activeRef].color;
-
-            // Update UI Colors
-            document.documentElement.style.setProperty('--attic-accent', refColor);
-            refSelector.style.color = refColor;
-            psiReadout.style.color = refColor;
-            psiReadout.style.textShadow = `0 0 15px ${refColor}4d`; // 30% alpha
-            sliderFill.style.backgroundColor = refColor;
-            sliderHandle.style.borderColor = refColor;
-
-            updateSliderUI();
-        });
-
-        let currentTemp = 40;
-        const tempMin = 0;
-        const tempMax = 140;
-
-        function updateCalculations() {
-            // 1. Target Superheat: ((3 * WB) - 80 - DB) / 2
-            const iwb = parseFloat(inputIWB.value);
-            const odb = parseFloat(inputODB.value);
-            let targetSHValue = null;
-            if (!isNaN(iwb) && !isNaN(odb)) {
-                targetSHValue = Math.max(0, ((3 * iwb) - 80 - odb) / 2);
-                targetSHDisplay.innerText = targetSHValue.toFixed(1) + "°";
-            } else {
-                targetSHDisplay.innerText = "--";
-            }
-
-            // 2. Target Subcool
-            const targetSCValue = parseFloat(inputTargetSC.value);
-            if (!isNaN(targetSCValue)) {
-                targetSCDisplay.innerText = targetSCValue.toFixed(1) + "°";
-            } else {
-                targetSCDisplay.innerText = "--";
-            }
-
-            // 3. Actual Superheat: SLT - Saturation Temp
-            const slt = parseFloat(inputSLT.value);
-            if (!isNaN(slt)) {
-                const actualSH = (slt - currentTemp).toFixed(1);
-                valActualSH.innerText = actualSH + "°";
-
-                if (targetSHValue !== null) {
-                    const diff = (parseFloat(actualSH) - targetSHValue).toFixed(1);
-                    const sign = diff >= 0 ? "+" : "";
-                    const absDiff = Math.abs(diff);
-                    shDelta.innerText = `Diff: ${sign}${diff}°`;
-                    shDelta.classList.remove('hidden');
-
-                    if (absDiff <= 3) {
-                        valActualSH.style.color = '#22c55e'; // Green (Perfect)
-                        shDelta.style.color = '#22c55e';
-                    } else if (absDiff <= 5) {
-                        valActualSH.style.color = '#eab308'; // Yellow (Acceptable)
-                        shDelta.style.color = '#eab308';
-                    } else {
-                        valActualSH.style.color = '#ef4444'; // Red (Out of Spec)
-                        shDelta.style.color = '#ef4444';
-                    }
-                } else {
-                    valActualSH.style.color = 'white';
-                }
-            } else {
-                valActualSH.innerText = "--";
-                valActualSH.style.color = 'white';
-                shDelta.classList.add('hidden');
-            }
-
-            // 4. Actual Subcool: Saturation Temp - LLT
-            const llt = parseFloat(inputLLT.value);
-            if (!isNaN(llt)) {
-                const actualSC = (currentTemp - llt).toFixed(1);
-                valActualSC.innerText = actualSC + "°";
-
-                if (!isNaN(targetSCValue)) {
-                    const diff = (parseFloat(actualSC) - targetSCValue).toFixed(1);
-                    const sign = diff >= 0 ? "+" : "";
-                    const absDiff = Math.abs(diff);
-                    scDelta.innerText = `Diff: ${sign}${diff}°`;
-                    scDelta.classList.remove('hidden');
-
-                    if (absDiff <= 3) {
-                        valActualSC.style.color = '#22c55e'; // Green
-                        scDelta.style.color = '#22c55e';
-                    } else if (absDiff <= 5) {
-                        valActualSC.style.color = '#eab308'; // Yellow
-                        scDelta.style.color = '#eab308';
-                    } else {
-                        valActualSC.style.color = '#ef4444'; // Red
-                        scDelta.style.color = '#ef4444';
-                    }
-                } else {
-                    valActualSC.style.color = 'white';
-                }
-            } else {
-                valActualSC.innerText = "--";
-                valActualSC.style.color = 'white';
-                scDelta.classList.add('hidden');
-            }
-        }
-
-        function updateSliderUI() {
-            const percent = ((currentTemp - tempMin) / (tempMax - tempMin)) * 100;
-            sliderHandle.style.left = `${percent}%`;
-            sliderFill.style.width = `${percent}%`;
-            tempDisplay.innerText = `${currentTemp.toFixed(1)}°F`;
-            psiReadout.innerText = calculatePressure(currentTemp).toFixed(1);
-            updateCalculations();
-        }
-
-        // Slider Interaction
-        let isDragging = false;
-        let startX, startY, sliderStartTemp;
-
-        function handleStart(e) {
-            isDragging = true;
-            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
-            startX = clientX;
-            startY = clientY;
-            sliderStartTemp = currentTemp;
-            e.preventDefault();
-        }
-
-        function handleMove(e) {
-            if (!isDragging) return;
-            const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
-
-            const deltaX = clientX - startX;
-            const deltaY = startY - clientY;
-            const trackWidth = sliderTrack.offsetWidth;
-            const isFineTune = deltaY > 50;
-
-            if (isFineTune) {
-                modeIndicator.innerText = "Mode: Fine-Tune (0.1° Step)";
-                modeIndicator.classList.add('bg-attic-neonYellow/20', 'text-attic-neonYellow');
-                modeIndicator.classList.remove('bg-gray-800', 'text-gray-400');
-
-                const tempDelta = (deltaX / trackWidth) * 10;
-                currentTemp = Math.max(tempMin, Math.min(tempMax, sliderStartTemp + tempDelta));
-                currentTemp = Math.round(currentTemp * 10) / 10;
-            } else {
-                modeIndicator.innerText = "Mode: Standard (5° Step)";
-                modeIndicator.classList.remove('bg-attic-neonYellow/20', 'text-attic-neonYellow');
-                modeIndicator.classList.add('bg-gray-800', 'text-gray-400');
-
-                const rect = sliderTrack.getBoundingClientRect();
-                const pos = Math.max(0, Math.min(rect.width, clientX - rect.left));
-                const rawTemp = tempMin + (pos / rect.width) * (tempMax - tempMin);
-                currentTemp = Math.round(rawTemp / 5) * 5;
-            }
-            updateSliderUI();
-        }
-
-        function handleEnd() {
-            isDragging = false;
-            modeIndicator.innerText = "Mode: Standard (5° Step)";
-            modeIndicator.classList.remove('bg-attic-neonYellow/20', 'text-attic-neonYellow');
-            modeIndicator.classList.add('bg-gray-800', 'text-gray-400');
-        }
-
-        sliderHandle.addEventListener('mousedown', handleStart);
-        window.addEventListener('mousemove', handleMove);
-        window.addEventListener('mouseup', handleEnd);
-        sliderHandle.addEventListener('touchstart', handleStart, { passive: false });
-        window.addEventListener('touchmove', handleMove, { passive: false });
-        window.addEventListener('touchend', handleEnd);
-
-        sliderTrack.addEventListener('click', (e) => {
-            if (e.target === sliderHandle) return;
-            const rect = sliderTrack.getBoundingClientRect();
-            const pos = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-            currentTemp = tempMin + (pos / rect.width) * (tempMax - tempMin);
-            currentTemp = Math.round(currentTemp / 5) * 5;
-            updateSliderUI();
-        });
-
-        // Input Listeners
-        [inputIWB, inputODB, inputTargetSC, inputSLT, inputLLT].forEach(input => {
-            input.addEventListener('input', updateCalculations);
-        });
-
-        // IWB Quick Sets
-        const iwbButtons = document.querySelectorAll('.iwb-quick-set');
-        iwbButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const val = btn.getAttribute('data-value');
-                inputIWB.value = val;
-
-                // Active Styling
-                iwbButtons.forEach(b => {
-                    b.classList.remove('bg-attic-accent', 'border-4', 'border-white', 'text-black', 'shadow-white/20');
-                    b.classList.add('bg-gray-800', 'border-2', 'border-gray-700', 'text-white');
-                });
-                btn.classList.remove('bg-gray-800', 'border-2', 'border-gray-700', 'text-white');
-                btn.classList.add('bg-attic-accent', 'border-4', 'border-white', 'text-black', 'shadow-white/20');
-
-                updateCalculations();
-            });
-        });
-
-        // Clear active buttons on manual input
-        inputIWB.addEventListener('input', () => {
-            const currentVal = inputIWB.value;
-            iwbButtons.forEach(btn => {
-                if (btn.getAttribute('data-value') !== currentVal) {
-                    btn.classList.remove('bg-attic-accent', 'border-4', 'border-white', 'text-black', 'shadow-white/20');
-                    btn.classList.add('bg-gray-800', 'border-2', 'border-gray-700', 'text-white');
-                } else {
-                    btn.classList.remove('bg-gray-800', 'border-2', 'border-gray-700', 'text-white');
-                    btn.classList.add('bg-attic-accent', 'border-4', 'border-white', 'text-black', 'shadow-white/20');
-                }
-            });
-        });
-
-        // Initialize
-        updateSliderUI();
-
-        // Nav
-        function showSection(sectionId) {
-            dashboard.classList.add('hidden');
-            sections.forEach(id => document.getElementById(id).classList.add('hidden'));
-            document.getElementById(sectionId).classList.remove('hidden');
-            window.scrollTo(0, 0);
-        }
-
-        function showDashboard() {
-            sections.forEach(id => document.getElementById(id).classList.add('hidden'));
-            dashboard.classList.remove('hidden');
-        }
-
-        tailwind.config.theme.extend.keyframes = {
-            'fade-in-up': {
-                '0%': { opacity: '0', transform: 'translateY(10px)' },
-                '100%': { opacity: '1', transform: 'translateY(0)' },
-            }
-        }
-        tailwind.config.theme.extend.animation = {
-            'fade-in-up': 'fade-in-up 0.3s ease-out',
-        }
-    </script>
+        <div id="txv-target" class="mt-5" hidden>
+          <label class="field-label" for="target-sc">Manufacturer target subcool (°F)</label>
+          <input id="target-sc" class="field" type="text" inputmode="decimal" autocomplete="off">
+          <p class="mt-2 text-sm text-gray-200">Use the value from the unit nameplate or installation manual.</p>
+        </div>
+        <p id="thresholds" class="mt-5 text-sm text-gray-200"></p>
+      </div>
+
+      <details class="panel">
+        <summary class="min-h-12 cursor-pointer text-lg font-bold text-white">PT chart slider</summary>
+        <p class="mb-4 text-sm text-gray-200">Lookup only. It does not change the results above.</p>
+        <div class="text-center">
+          <div id="slider-temp" class="text-4xl font-black text-white"></div>
+          <div id="slider-psig" class="mt-2 text-2xl font-black" style="color: var(--accent)"></div>
+        </div>
+        <label class="sr-only" for="slider">Saturation temperature</label>
+        <input id="slider" type="range" step="1">
+        <div class="grid grid-cols-2 gap-3">
+          <button class="choice" data-step="-1">Colder 1°</button>
+          <button class="choice" data-step="1">Warmer 1°</button>
+        </div>
+      </details>
+    </section>
+
+    <section id="safety" hidden>
+      <div class="flex items-center justify-between gap-4 mb-4">
+        <h2 class="text-2xl font-bold text-red-400">Safety Tips</h2>
+        <button class="back" data-home>&larr; Back</button>
+      </div>
+      <p class="mb-4"><span class="badge">UNVERIFIED</span>
+        <span class="text-sm text-gray-200">A working technician still needs to review this page.</span></p>
+      <ul class="panel grid gap-6 text-lg">
+        <li>
+          <h3 class="text-xl font-bold text-white">Lockout / Tagout</h3>
+          <p class="mt-1 text-gray-200">Always disconnect power and lock the disconnect before servicing moving parts or
+            electrical connections. Verify dead with a meter.</p>
+        </li>
+        <li>
+          <h3 class="text-xl font-bold text-white">Capacitors</h3>
+          <p class="mt-1 text-gray-200">Discharge capacitors with an appropriate discharge tool or bleed resistor, then
+            verify with a meter.</p>
+        </li>
+        <li>
+          <h3 class="text-xl font-bold text-white">Protective Gear</h3>
+          <p class="mt-1 text-gray-200">Gloves for sheet metal. Safety glasses for refrigerant and brazing. Non-slip shoes
+            for attics and ladders.</p>
+        </li>
+      </ul>
+    </section>
+  </main>
 </body>
 
 </html>

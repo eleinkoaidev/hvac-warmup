@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+  --color-attic-dark: #1a1a1a;
+  --color-attic-darker: #121212;
+  --color-attic-panel: #252525;
+  --color-attic-blue: #00f3ff;
+  --color-attic-yellow: #ffe600;
+  --color-attic-text: #e0e0e0;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+:root { --accent: #e76f8e; color-scheme: dark; }
+
+/* Lets the hidden attribute win over layout classes. */
+[hidden] { display: none !important; }
+
+@layer components {
+  .panel { @apply bg-attic-panel border border-gray-700 rounded-2xl p-5 shadow-xl; }
+  .field-label { @apply block text-sm font-bold text-gray-200 mb-2; }
+  .field {
+    @apply w-full min-h-16 bg-attic-darker border-2 border-gray-600 rounded-xl px-4 text-2xl font-bold text-white;
+  }
+  .field:focus { @apply border-attic-blue outline-none; }
+  .choice {
+    @apply min-h-16 w-full rounded-xl border-2 border-gray-600 bg-gray-800 px-3 py-3 text-lg font-black text-white cursor-pointer;
+  }
+  .choice[aria-pressed="true"] { @apply border-white text-black; background: var(--accent); }
+  .back { @apply shrink-0 whitespace-nowrap min-h-14 px-5 rounded-xl bg-gray-800 border border-gray-600 font-bold text-white cursor-pointer; }
+  .home-button {
+    @apply w-full min-h-36 text-left bg-attic-panel p-7 rounded-2xl border border-gray-700 border-l-8 cursor-pointer;
+  }
+  .badge { @apply inline-block rounded-md bg-attic-yellow px-3 py-1 text-sm font-black text-black; }
+  .green { color: #22c55e; }
+  .yellow { color: #eab308; }
+  .red { color: #f87171; }
+}
+
+button:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible {
+  outline: 3px solid var(--color-attic-blue);
+  outline-offset: 3px;
+}
+
+#slider { accent-color: var(--accent); width: 100%; height: 4rem; cursor: pointer; }
