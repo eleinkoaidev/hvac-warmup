@@ -2,6 +2,7 @@ import { $, all, make, show } from './dom.js';
 import { getAll, put, remove } from './db.js';
 import { FIELDS, matchRefrigerant } from './lib/nameplate.js';
 import { shrinkPhoto, toBase64 } from './lib/photo.js';
+import { quiet, speakSummary, startVoice, unlockAudio } from './voice.js';
 
 const PASSCODE_KEY = 'team-passcode';
 const PHOTO_KEY = 'save-photos';
@@ -18,6 +19,7 @@ let currentPhoto = null; // photo behind the confirmation screen
 let camera = null;
 let busy = false;
 let supported = [];
+let scanned = {}; // fields as they stand on screen, used for speech
 
 function say(text, isProblem = false) {
   $('scan-status').textContent = text;
@@ -99,6 +101,7 @@ async function run(work) {
 }
 
 const scanPicture = (source) => run(async () => {
+  quiet();
   $('scan-result').hidden = true;
   say('Preparing the photo...');
   await send(await shrinkPhoto(source));
@@ -127,6 +130,7 @@ function fieldRow(key, field) {
     input.classList.remove('unsure');
     note.className = 'mt-1 text-sm font-bold text-gray-300';
     note.textContent = 'Edited by you.';
+    scanned[key] = { value: input.value.trim() || null, confidence: 'high', printed: true };
     if (key === 'refrigerant') offerCalculator();
   });
   const row = make('div', {}, make('label', { className: 'field-label', htmlFor: id, textContent: FIELDS[key] }), input, note);
@@ -146,6 +150,7 @@ function offerCalculator() {
 
 function showResult(body, photo) {
   currentPhoto = photo;
+  scanned = { ...body.fields };
   $('fields').replaceChildren(...Object.keys(FIELDS).map((k) => fieldRow(k, body.fields[k])));
   const warnings = [...body.warnings, ...body.photo.problems.map((p) => ADVICE[p])];
   $('scan-warnings').replaceChildren(...warnings.map((w) => make('p', { className: 'yellow mb-2 font-bold', textContent: w })));
@@ -154,6 +159,7 @@ function showResult(body, photo) {
   offerCalculator();
   $('scan-result').hidden = false;
   $('scan-result').scrollIntoView({ block: 'start' });
+  speakSummary();
 }
 
 async function saveUnit() {
@@ -167,12 +173,12 @@ async function saveUnit() {
   };
   if ($('save-photos').checked) unit.photo = currentPhoto;
   await put('units', unit);
-  closeResult('');
-  show('units');
 }
 
 function closeResult(message) {
+  quiet();
   currentPhoto = null;
+  scanned = {};
   $('scan-result').hidden = true;
   say(message);
 }
@@ -215,12 +221,25 @@ export function startScanner({ refrigerants, openCalculator }) {
       if (file) scanPicture(file);
     });
   }
+  // Every button that can start a scan also unlocks sound.
+  for (const id of ['photo-camera', 'photo-library', 'live-capture', 'queue-send']) {
+    $(id).addEventListener('click', unlockAudio);
+  }
+  startVoice({
+    fields: () => scanned,
+    next: () => run(async () => {
+      await saveUnit();
+      closeResult('Unit saved. Ready for the next one.');
+      window.scrollTo(0, 0);
+    }),
+  });
   $('live-start').addEventListener('click', startCamera);
   $('live-capture').addEventListener('click', captureFrame);
   $('live-stop').addEventListener('click', stopCamera);
 
   $('passcode-form').addEventListener('submit', (event) => {
     event.preventDefault();
+    unlockAudio();
     const passcode = $('passcode').value.trim();
     if (!passcode) return;
     localStorage.setItem(PASSCODE_KEY, passcode);
@@ -246,11 +265,18 @@ export function startScanner({ refrigerants, openCalculator }) {
   $('save-photos').checked = localStorage.getItem(PHOTO_KEY) === 'yes';
   $('save-photos').addEventListener('change', (e) => localStorage.setItem(PHOTO_KEY, e.target.checked ? 'yes' : 'no'));
   $('use-refrigerant').addEventListener('click', (e) => openCalculator(e.target.dataset.refrigerant));
-  $('unit-save').addEventListener('click', () => run(saveUnit));
+  $('unit-save').addEventListener('click', () => run(async () => {
+    await saveUnit();
+    closeResult('');
+    show('units');
+  }));
   $('scan-discard').addEventListener('click', () => closeResult('Scan discarded.'));
 
   document.addEventListener('screen', (event) => {
     if (event.detail === 'scan') showQueue();
-    else stopCamera();
+    else {
+      stopCamera();
+      quiet();
+    }
   });
 }
