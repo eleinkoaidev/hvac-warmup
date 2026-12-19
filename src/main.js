@@ -142,3 +142,11 @@ $('refrigerant').addEventListener('change', chooseRefrigerant);
 
 chooseDevice(null);
 chooseRefrigerant();
+
+// Keeps a copy of the app on the phone so it opens with no signal.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => { $('offline').textContent = 'Saved on this phone. Works with no signal.'; })
+    .catch(() => { $('offline').textContent = 'Not saved for offline use yet. Open the app again with a signal.'; });
+}

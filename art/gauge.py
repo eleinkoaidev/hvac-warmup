@@ -1,11 +1,12 @@
 # Renders the app icon. Run from the project folder:
-# blender --background --factory-startup --python art/gauge.py -- public/icon-512.png
+# blender --background --factory-startup --python art/gauge.py -- public/icon-512.png 512 5.3
+# The last two numbers are the picture size and how much to show. A bigger last number leaves more border.
 import math
 import sys
 
 import bpy
 
-out = sys.argv[sys.argv.index("--") + 1]
+out, size, view = sys.argv[sys.argv.index("--") + 1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
@@ -83,7 +84,7 @@ scene.world = bpy.data.worlds.new("world")
 
 cam = bpy.data.cameras.new("cam")
 cam.type = "ORTHO"
-cam.ortho_scale = 5.3
+cam.ortho_scale = float(view)
 camera = bpy.data.objects.new("cam", cam)
 camera.location = (0, -2.2, 9)
 camera.rotation_euler = (-camera.location).to_track_quat("-Z", "Y").to_euler()
@@ -94,7 +95,7 @@ scene.render.engine = "CYCLES"
 scene.cycles.samples = 96
 scene.cycles.use_denoising = True
 scene.view_settings.view_transform = "Standard"
-scene.render.resolution_x = scene.render.resolution_y = 512
+scene.render.resolution_x = scene.render.resolution_y = int(size)
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = bpy.path.abspath(out) if out.startswith("//") else __import__("os").path.abspath(out)
 bpy.ops.render.render(write_still=True)

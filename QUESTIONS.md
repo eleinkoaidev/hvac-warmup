@@ -8,7 +8,7 @@ Short answers are fine.
 3. Are these colors right for you: green within 3 degrees of target, yellow within 5, red beyond that?
 4. When the target superheat works out below 5 degrees, the app says it cannot judge the charge by superheat. Is that what you were taught?
 5. Do you ever use the preset indoor wet bulb buttons (62, 67, 72), or do you always measure it?
-6. Do you need to enter temperatures below zero, for example on freezers?
+6. Do you work on freezers? The suction line box has a +/- button for below-zero temperatures. Is that enough?
 7. Please read the Safety Tips page. Is anything wrong, missing or unclear?
 
 ## For later features
