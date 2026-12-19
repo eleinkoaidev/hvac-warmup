@@ -17,6 +17,14 @@ describe('pressure to saturation temperature, values printed by Arkema', () => {
     expect(saturationTemp(get('R-404A'), 173.4, 'dew')).toBeCloseTo(80);
     expect(saturationTemp(get('R-404A'), 175.4, 'bubble')).toBeCloseTo(80);
   });
+  it('R-454B 107.0 psig vapor is 40F, but 112.0 psig liquid is 40F', () => {
+    expect(saturationTemp(get('R-454B'), 107, 'dew')).toBeCloseTo(40);
+    expect(saturationTemp(get('R-454B'), 112, 'bubble')).toBeCloseTo(40);
+  });
+  it('R-407C 63.2 psig vapor is 40F, but 80.2 psig liquid is 40F', () => {
+    expect(saturationTemp(get('R-407C'), 63.2, 'dew')).toBeCloseTo(40);
+    expect(saturationTemp(get('R-407C'), 80.2, 'bubble')).toBeCloseTo(40);
+  });
   it('halfway: R-410A 124.7 psig sits between 118.8 (40F) and 130.6 (45F), so 42.5F', () =>
     expect(saturationTemp(get('R-410A'), 124.7, 'dew')).toBeCloseTo(42.5));
   it('off the chart gives no answer', () => {
@@ -46,10 +54,14 @@ describe('whole system: superheat and subcool use different saturation temps', (
     expect(run('R-22', 68.6, 52, 226.4, 98)).toEqual([12, 12]));
   it('R-404A 55.3 / 30F and 236.8 / 92F: 10 superheat, 8 subcool', () =>
     expect(run('R-404A', 55.3, 30, 236.8, 92)).toEqual([10, 8]));
+  it('R-454B 107.0 / 52F and 345.9 / 100F gives 12 superheat, 10 subcool', () =>
+    expect(run('R-454B', 107, 52, 345.9, 100)).toEqual([12, 10]));
+  it('R-407C 63.2 / 50F and 260.3 / 101F gives 10 superheat, 9 subcool', () =>
+    expect(run('R-407C', 63.2, 50, 260.3, 101)).toEqual([10, 9]));
 });
 
 describe('every PT file', () => {
-  it('there are five tables', () => expect(tables).toHaveLength(5));
+  it('there are seven tables', () => expect(tables).toHaveLength(7));
   for (const t of tables) {
     it(`${t.refrigerant} names its source, date and verified flag`, () => {
       expect(t.source.name).toBeTruthy();

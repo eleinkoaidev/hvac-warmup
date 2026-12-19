@@ -3,12 +3,14 @@ import r22 from '../data/pt/r-22.json';
 import r134a from '../data/pt/r-134a.json';
 import r404a from '../data/pt/r-404a.json';
 import r32 from '../data/pt/r-32.json';
+import r454b from '../data/pt/r-454b.json';
+import r407c from '../data/pt/r-407c.json';
 import { saturationPressure, saturationTemp } from './lib/pt.js';
 import {
   GREEN_LIMIT, MIN_TARGET_SUPERHEAT, YELLOW_LIMIT, parseReading, status, subcool, superheat, targetSuperheat,
 } from './lib/calc.js';
 
-const tables = [r410a, r22, r134a, r404a, r32];
+const tables = [r410a, r22, r134a, r404a, r32, r454b, r407c];
 const $ = (id) => document.getElementById(id);
 const all = (selector) => [...document.querySelectorAll(selector)];
 const read = (id) => parseReading($(id).value);
@@ -127,6 +129,13 @@ all('[data-step]').forEach((b) => b.addEventListener('click', () => {
   $('slider').value = Number($('slider').value) + Number(b.dataset.step);
   updateSlider();
 }));
+// iPhone number pads have no minus key.
+$('suction-sign').addEventListener('click', () => {
+  const field = $('suction-line');
+  const text = field.value.trim();
+  field.value = text.startsWith('-') ? text.slice(1) : `-${text}`;
+  update();
+});
 all('input[type="text"]').forEach((i) => i.addEventListener('input', update));
 $('slider').addEventListener('input', updateSlider);
 $('refrigerant').addEventListener('change', chooseRefrigerant);

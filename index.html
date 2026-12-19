@@ -73,7 +73,10 @@
         </div>
         <div>
           <label class="field-label" for="suction-line">Suction line temp (°F)</label>
-          <input id="suction-line" class="field" type="text" inputmode="decimal" autocomplete="off">
+          <div class="flex gap-2">
+            <input id="suction-line" class="field min-w-0" type="text" inputmode="decimal" autocomplete="off">
+            <button id="suction-sign" class="back w-20 text-xl" aria-label="Switch between plus and minus">+/-</button>
+          </div>
         </div>
         <div>
           <label class="field-label" for="head-psig">Head (liquid) pressure (psig)</label>
