@@ -22,6 +22,7 @@ let waiting = null; // photo held while the passcode is entered: { photo, queueI
 let currentPhoto = null; // photo behind the confirmation screen
 let camera = null;
 let busy = false;
+let spot = null; // the phone's location, looked up while the user checks the values
 let supported = [];
 let scanned = {}; // fields as they stand on screen, used for speech
 
@@ -229,6 +230,7 @@ function showResult(body, photo, takenEarlier) {
   showEmptyFields(false);
   showConfidence();
   $('scan-recalls').replaceChildren(recallCheck(() => $('field-brand').value));
+  spot = takenEarlier ? null : alreadyAllowed().then((ok) => (ok ? whereAmI() : null)).catch(() => null);
   // A photo from the waiting list may have been taken at another address.
   $('save-location').checked = !takenEarlier && localStorage.getItem(LOCATION_KEY) !== 'no';
   const warnings = [...body.warnings, ...body.photo.problems.map((p) => ADVICE[p])];
@@ -266,11 +268,12 @@ async function addLocation(id) {
     $('units-status').textContent = text;
   };
   try {
-    const { lat, lon } = await whereAmI();
+    const { lat, lon } = await spot ?? await whereAmI();
     const latest = await getOne('units', id);
     if (!latest) return;
     await put('units', { ...latest, location: { lat, lon } });
     tell('Unit saved with its location.');
+    document.dispatchEvent(new Event('unit-located'));
   } catch (error) {
     tell(`Unit saved without a location. ${error.message}`);
   }

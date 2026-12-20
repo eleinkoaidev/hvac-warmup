@@ -1,6 +1,6 @@
 import { $, make, show } from './dom.js';
 import { getAll, getOne, put, remove } from './db.js';
-import { alreadyAllowed, whereAmI } from './location.js';
+import { alreadyAllowed, quickLocation, whereAmI } from './location.js';
 import { recallCheck } from './recalls.js';
 import { NEAR_FEET, byDistance, distanceText } from './lib/geo.js';
 import { FIELDS, PARTS } from './lib/nameplate.js';
@@ -234,7 +234,7 @@ async function showUnits(openId = null) {
 async function showNearby() {
   say('Finding your location...');
   try {
-    const found = await whereAmI();
+    const found = await quickLocation(100);
     if ($('units').hidden) return;
     here = found;
     const [closest] = await showUnits();
@@ -258,20 +258,35 @@ async function showNearby() {
 // Runs each time the main screen opens, so deleted or renamed units never linger.
 const NEAR_TEXT = $('near-text').textContent;
 let greeting = 0;
+let flashed = ''; // flash once per place, not on every visit to the main screen
+
+function showNear(state, text) {
+  $('home-near').dataset.state = state;
+  $('near-badge').hidden = state !== 'found';
+  $('near-text').textContent = text;
+  if (state === 'found' && flashed !== text) {
+    flashed = text;
+    $('home-near').classList.add('flash');
+    setTimeout(() => $('home-near').classList.remove('flash'), 2000); // four half-second flashes
+  }
+}
+
 async function greetNearby() {
   const mine = ++greeting;
-  const tell = (text) => { if (mine === greeting) $('near-text').textContent = text; };
+  const tell = (...args) => { if (mine === greeting) showNear(...args); };
   try {
     const units = (await getAll('units')).filter((u) => u.location);
     if (!units.length || !(await alreadyAllowed())) {
-      tell(NEAR_TEXT);
+      tell('', NEAR_TEXT);
       return;
     }
-    const [closest] = byDistance(units, await whereAmI());
-    tell(closest?.feet <= NEAR_FEET
-      ? `You are near ${closest.unit.nickname || title(closest.unit)}. Tap to open it.` : NEAR_TEXT);
+    tell('looking', 'Checking if you are near a saved house...');
+    const [closest] = byDistance(units, await quickLocation(NEAR_FEET));
+    const { nickname } = closest.unit;
+    if (closest.feet > NEAR_FEET) tell('', 'No saved houses close by. Tap to see the closest one.');
+    else tell('found', `${nickname ? `Saved house: "${nickname}"` : `Saved unit: ${title(closest.unit)}`}. Tap to open it.`);
   } catch {
-    tell(NEAR_TEXT);
+    tell('', NEAR_TEXT);
   }
 }
 
@@ -308,6 +323,7 @@ export function startUnits({ currentReading }) {
     showNearby();
   });
   $('units-near').addEventListener('click', showNearby);
+  document.addEventListener('unit-located', () => { if (!$('home').hidden) greetNearby(); });
   greetNearby();
   $('units-export').addEventListener('click', exportFile);
   $('units-import').addEventListener('change', importFile);

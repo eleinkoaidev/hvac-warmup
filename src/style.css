@@ -49,3 +49,14 @@ button:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visib
 }
 
 #slider { accent-color: var(--accent); width: 100%; height: 4rem; cursor: pointer; }
+
+/* Units Near Me: pulses while looking, lights up and flashes when a saved house is close. */
+#home-near[data-state="looking"] #near-text { animation: looking 1s ease-in-out infinite alternate; }
+#home-near[data-state="found"] { border-color: #fb923c; background: #3d2a17; }
+#home-near[data-state="found"] #near-text { color: #fff; font-weight: 700; }
+#home-near.flash { animation: flash 0.5s ease-in-out 4; }
+@keyframes looking { from { opacity: 1; } to { opacity: 0.4; } }
+@keyframes flash { 50% { background: #fb923c; } }
+@media (prefers-reduced-motion: reduce) {
+  #home-near.flash, #home-near[data-state="looking"] #near-text { animation: none; }
+}
