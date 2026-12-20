@@ -39,6 +39,16 @@ describe('cleaning the AI answer', () => {
   });
 });
 
+describe('which equipment a plate belongs to', () => {
+  const kind = (equipment) => cleanResult(JSON.stringify({ equipment, photo: { usable: true, problems: [] }, fields: {} })).equipment;
+  it('keeps furnace, outdoor and coil', () => {
+    for (const k of ['furnace', 'outdoor', 'coil']) expect(kind(k)).toBe(k);
+  });
+  it('unknown, missing or odd answers are left for the user to choose', () => {
+    for (const k of ['unknown', undefined, 'toaster', 'toString', 3]) expect(kind(k)).toBeNull();
+  });
+});
+
 describe('confidence lights', () => {
   it('high is green, medium is yellow, low is red, empty has none', () => {
     expect(trafficLight(field('X'))).toBe('green');

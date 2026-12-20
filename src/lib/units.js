@@ -1,6 +1,6 @@
 // Saved unit records: building, exporting and safely importing them.
-import { cleanLocation } from './geo.js';
-import { FIELDS } from './nameplate.js';
+import { NEAR_FEET, byDistance, cleanLocation } from './geo.js';
+import { FIELDS, PARTS, cleanPart } from './nameplate.js';
 
 const READING_NUMBERS = ['suctionPsig', 'suctionLine', 'headPsig', 'liquidLine', 'superheat', 'subcool'];
 const text = (v, limit) => (typeof v === 'string' ? v.trim().slice(0, limit) : '');
@@ -18,11 +18,36 @@ export function cleanUnit(u) {
     id: text(u.id, 100),
     date: u.date,
     nickname: text(u.nickname, 100),
+    part: cleanPart(u.part),
     notes: text(u.notes, 20_000),
     location: cleanLocation(u.location),
     fields: Object.fromEntries(Object.keys(FIELDS).map((k) => [k, text(u.fields?.[k], 120) || null])),
     readings: (Array.isArray(u.readings) ? u.readings : []).map(cleanReading).filter(Boolean),
   };
+}
+
+const houseKey = (nickname) => nickname.trim().replace(/\s+/g, ' ').toLowerCase();
+const partOrder = (unit) => {
+  const place = Object.keys(PARTS).indexOf(unit.part);
+  return place < 0 ? 99 : place;
+};
+
+// Puts units with the same address nickname together. Units with no nickname stay on their own.
+export function groupHouses(units) {
+  const houses = new Map();
+  for (const unit of units) {
+    const key = unit.nickname ? houseKey(unit.nickname) : `id:${unit.id}`;
+    if (!houses.has(key)) houses.set(key, { name: unit.nickname, units: [] });
+    houses.get(key).units.push(unit);
+  }
+  return [...houses.values()].map((h) => ({ ...h, units: h.units.toSorted((a, b) => partOrder(a) - partOrder(b)) }));
+}
+
+// Up to three address nicknames to offer for a new scan: close ones first, then the most recent.
+export function suggestHouses(units, here = null) {
+  const near = here ? byDistance(units, here).filter((n) => n.feet <= NEAR_FEET).map((n) => n.unit) : [];
+  const recent = units.toSorted((a, b) => b.date.localeCompare(a.date));
+  return groupHouses([...near, ...recent].filter((u) => u.nickname)).map((h) => h.name).slice(0, 3);
 }
 
 // Photos are left out to keep the file small and private.
@@ -54,6 +79,7 @@ export function mergeUnit(mine, theirs) {
   return {
     ...mine,
     nickname: mine.nickname || theirs.nickname,
+    part: mine.part ?? theirs.part,
     notes: joinNotes(mine.notes, theirs.notes),
     location: mine.location ?? theirs.location,
     fields: Object.fromEntries(Object.keys(FIELDS).map((k) => [k, mine.fields[k] || theirs.fields[k] || null])),

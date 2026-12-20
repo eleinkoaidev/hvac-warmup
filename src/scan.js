@@ -1,8 +1,9 @@
 import { $, all, make, show } from './dom.js';
 import { getAll, getOne, put, remove } from './db.js';
-import { whereAmI } from './location.js';
+import { alreadyAllowed, whereAmI } from './location.js';
+import { suggestHouses } from './lib/units.js';
 import { recallCheck } from './recalls.js';
-import { FIELDS, matchRefrigerant, plateTarget, splitFields, trafficLight } from './lib/nameplate.js';
+import { FIELDS, PARTS, matchRefrigerant, plateTarget, splitFields, trafficLight } from './lib/nameplate.js';
 import { shrinkPhoto, toBase64 } from './lib/photo.js';
 import { quiet, speakSummary, startVoice, unlockAudio } from './voice.js';
 
@@ -168,6 +169,21 @@ function showEmptyFields(open) {
   $('empty-toggle').textContent = `${open ? 'Hide' : 'Show'} ${count} empty ${count === 1 ? 'field' : 'fields'}`;
 }
 
+// Buttons with the names of nearby or recent houses, so units at one address end up together.
+async function offerHouses() {
+  const draw = (names) => {
+    $('house-choices').replaceChildren(...names.map((name) => {
+      const button = make('button', { className: 'choice', type: 'button', textContent: `Same house: ${name}` });
+      button.addEventListener('click', () => { $('unit-nickname').value = name; });
+      return button;
+    }));
+  };
+  draw([]);
+  const units = await getAll('units');
+  draw(suggestHouses(units));
+  if (units.some((u) => u.location) && await alreadyAllowed()) draw(suggestHouses(units, await whereAmI()));
+}
+
 function showResult(body, photo, takenEarlier) {
   currentPhoto = photo;
   scanned = { ...body.fields };
@@ -184,6 +200,9 @@ function showResult(body, photo, takenEarlier) {
   const warnings = [...body.warnings, ...body.photo.problems.map((p) => ADVICE[p])];
   $('scan-warnings').replaceChildren(...warnings.map((w) => make('p', { className: 'yellow mb-2 font-bold', textContent: w })));
   $('unit-nickname').value = '';
+  $('unit-part').value = body.equipment ?? '';
+  $('part-note').textContent = body.equipment ? 'The AI chose this. Change it if it is wrong.' : 'The AI could not tell. Please choose.';
+  offerHouses().catch(() => {});
   $('unit-notes').value = '';
   offerCalculator();
   $('scan-result').hidden = false;
@@ -196,6 +215,7 @@ async function saveUnit() {
     id: crypto.randomUUID(),
     date: new Date().toISOString(),
     nickname: $('unit-nickname').value.trim(),
+    part: $('unit-part').value || null,
     notes: $('unit-notes').value.trim(),
     fields: Object.fromEntries(all('[data-field]').map((i) => [i.dataset.field, i.value.trim() || null])),
     readings: [],
@@ -261,6 +281,7 @@ function captureFrame() {
 
 export function startScanner({ refrigerants, openCalculator }) {
   supported = refrigerants;
+  for (const [value, label] of Object.entries(PARTS)) $('unit-part').add(new Option(label, value));
   for (const id of ['photo-camera', 'photo-library']) {
     $(id).addEventListener('change', (event) => {
       const [file] = event.target.files;

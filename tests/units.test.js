@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exportUnits, importUnits, shareFileName } from '../src/lib/units.js';
+import { exportUnits, groupHouses, importUnits, shareFileName, suggestHouses } from '../src/lib/units.js';
 import { fitWithin } from '../src/lib/photo.js';
 
 const reading = {
@@ -73,6 +73,30 @@ describe('importing a newer copy of a unit', () => {
     const theirs = unit('a', { location: { lat: 1, lon: 1 }, fields: { model: 'THEIRS', serial: 'S1' } });
     const [u] = bring(mine, theirs).updated;
     expect(u).toMatchObject({ photo: 'PHOTO', location: here, fields: { model: 'MINE', serial: 'S1' } });
+  });
+});
+
+describe('grouping by house', () => {
+  const at = (id, nickname, part, extra) => unit(id, { nickname, part, ...extra });
+  const ids = (units) => groupHouses(units).map((h) => h.units.map((u) => u.id));
+
+  it('puts the same nickname together, ignoring capitals and spaces, outdoor unit first', () =>
+    expect(ids([at('coil', 'Smith  House', 'coil'), at('x', 'Jones', null), at('out', 'smith house ', 'outdoor'), at('f', 'Smith House', 'furnace')]))
+      .toEqual([['out', 'f', 'coil'], ['x']]));
+  it('never groups units that have no nickname', () =>
+    expect(ids([at('a', '', 'furnace'), at('b', '', 'outdoor')])).toEqual([['a'], ['b']]));
+  it('keeps the equipment type through export and import, and drops odd ones', () => {
+    const { added } = importUnits(exportUnits([at('a', 'H', 'furnace'), at('b', 'H', 'toaster')]), []);
+    expect(added.map((u) => u.part)).toEqual(['furnace', null]);
+  });
+  it('suggests close houses first, then recent ones, three at most', () => {
+    const units = [
+      at('1', 'Old near', null, { date: '2026-01-01T00:00:00.000Z', location: { lat: 36, lon: -86 } }),
+      at('2', 'B', null, { date: '2026-02-01T00:00:00.000Z' }), at('3', 'C', null, { date: '2026-03-01T00:00:00.000Z' }),
+      at('4', 'D', null, { date: '2026-04-01T00:00:00.000Z' }), at('5', '', null),
+    ];
+    expect(suggestHouses(units)).toEqual(['D', 'C', 'B']);
+    expect(suggestHouses(units, { lat: 36, lon: -86 })).toEqual(['Old near', 'D', 'C']);
   });
 });
 

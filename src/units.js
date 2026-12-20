@@ -3,15 +3,19 @@ import { getAll, getOne, put, remove } from './db.js';
 import { alreadyAllowed, whereAmI } from './location.js';
 import { recallCheck } from './recalls.js';
 import { NEAR_FEET, byDistance, distanceText } from './lib/geo.js';
-import { FIELDS } from './lib/nameplate.js';
-import { exportUnits, importUnits, shareFileName } from './lib/units.js';
+import { FIELDS, PARTS } from './lib/nameplate.js';
+import { exportUnits, groupHouses, importUnits, shareFileName } from './lib/units.js';
 
-const title = (u) => u.nickname || [u.fields.brand, u.fields.model].filter(Boolean).join(' ') || 'Unnamed unit';
+const plate = (u) => [u.fields.brand, u.fields.model].filter(Boolean).join(' ');
+// Inside a house: "Furnace: Brand Model". On its own: "Smith house, Furnace".
+const partTitle = (u) => [PARTS[u.part], plate(u)].filter(Boolean).join(': ') || 'Unnamed unit';
+const title = (u) => (u.nickname ? [u.nickname, PARTS[u.part] ?? plate(u)].filter(Boolean).join(', ') : partTitle(u));
 const day = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 const say = (text) => { $('units-status').textContent = text; };
 const degrees = (n) => (n === null ? '--' : `${n.toFixed(1)}°`);
 const newestFirst = (units) => units.sort((a, b) => b.date.localeCompare(a.date));
 let photoUrls = [];
+let here = null; // set while the list is sorted by distance
 let drawing = 0; // only the newest request to draw the list wins
 
 const readingText = (r) => `${day(r.date)}, ${r.refrigerant}: `
@@ -85,12 +89,11 @@ function download(file) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-// Opens the phone's share menu with one unit in a small file. Downloads it if sharing is not available.
-function shareBox(unit, currentNotes) {
-  const button = make('button', { className: 'choice', textContent: 'Share this unit' });
+// Opens the phone's share menu with a small file holding one unit or one house. Downloads it if sharing is not available.
+function shareBox(label, name, getUnits) {
+  const button = make('button', { className: 'choice', textContent: label });
   button.addEventListener('click', async () => {
-    const latest = { ...(await getOne('units', unit.id) ?? unit), notes: currentNotes() };
-    const file = new File([exportUnits([latest])], shareFileName(title(unit)), { type: 'text/plain' });
+    const file = new File([exportUnits(await getUnits())], shareFileName(name), { type: 'text/plain' });
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: 'HVAC unit' });
@@ -109,7 +112,65 @@ function shareBox(unit, currentNotes) {
   }));
 }
 
-function unitCard(unit, feet = null) {
+// Lets the user correct anything that was scanned, and name or move the unit.
+function editBox(unit) {
+  const holder = make('div', {});
+  const open = make('button', { className: 'choice', textContent: 'Edit details' });
+  const row = (label, input) => {
+    input.setAttribute('aria-label', label);
+    return make('div', {}, make('p', { className: 'field-label', textContent: label }), input);
+  };
+  const textBox = (value, maxLength) => make('input', {
+    className: 'field', type: 'text', autocomplete: 'off', maxLength, value: value ?? '',
+  });
+
+  open.addEventListener('click', async () => {
+    const now = await getOne('units', unit.id);
+    if (!now) return;
+    const nickname = textBox(now.nickname, 100);
+    const part = make('select', { className: 'field' }, new Option('Not chosen', ''),
+      ...Object.entries(PARTS).map(([value, label]) => new Option(label, value)));
+    part.value = now.part ?? '';
+    const inputs = Object.keys(FIELDS).map((key) => [key, textBox(now.fields[key], 120)]);
+    const save = make('button', { className: 'choice primary', textContent: 'Save changes' });
+    const cancel = make('button', { className: 'choice', textContent: 'Cancel' });
+    cancel.addEventListener('click', () => holder.replaceChildren(open));
+    save.addEventListener('click', async () => {
+      const latest = await getOne('units', unit.id);
+      if (!latest) return;
+      await put('units', {
+        ...latest,
+        nickname: nickname.value.trim(),
+        part: part.value || null,
+        fields: Object.fromEntries(inputs.map(([key, input]) => [key, input.value.trim() || null])),
+      });
+      await showUnits(unit.id);
+      say('Changes saved.');
+    });
+    holder.replaceChildren(make('div', { className: 'grid gap-4 rounded-xl border border-gray-600 p-4' },
+      row('What is this?', part), row('House or address nickname', nickname),
+      ...inputs.map(([key, input]) => row(FIELDS[key], input)),
+      make('div', { className: 'grid grid-cols-2 gap-3' }, save, cancel)));
+  });
+  holder.append(open);
+  return holder;
+}
+
+function houseCard(house, feet) {
+  const name = `${house.name}, ${house.units.length} units`;
+  return make('details', { className: 'panel' },
+    make('summary', {
+      className: 'min-h-12 cursor-pointer text-lg font-bold text-white',
+      textContent: feet === null ? name : `${name}, ${distanceText(feet)}`,
+    }),
+    make('div', { className: 'my-4 grid gap-4' }, ...house.units.map((u) => unitCard(u, partTitle(u), true))),
+    shareBox('Share this house', house.name, async () => {
+      const ids = house.units.map((u) => u.id);
+      return (await getAll('units')).filter((u) => ids.includes(u.id));
+    }));
+}
+
+function unitCard(unit, heading, inHouse = false) {
   const notes = notesBox(unit);
   const details = make('dl', { className: 'grid grid-cols-2 gap-x-4 gap-y-2' });
   for (const [key, label] of Object.entries(FIELDS)) {
@@ -119,8 +180,8 @@ function unitCard(unit, feet = null) {
       make('dd', { className: 'font-bold text-white break-words', textContent: unit.fields[key] }),
     );
   }
-  const card = make('details', { className: 'panel' },
-    make('summary', { className: 'min-h-12 cursor-pointer text-lg font-bold text-white', textContent: feet === null ? title(unit) : `${title(unit)}, ${distanceText(feet)}` }),
+  const card = make('details', { className: inHouse ? 'rounded-xl border border-gray-600 p-4' : 'panel' },
+    make('summary', { className: 'min-h-12 cursor-pointer text-lg font-bold text-white', textContent: heading }),
     make('p', { className: 'mb-4 text-sm text-gray-300', textContent: `Saved ${day(unit.date)}` }),
     details);
   if (unit.photo) {
@@ -128,6 +189,7 @@ function unitCard(unit, feet = null) {
     photoUrls.push(url);
     card.append(make('img', { src: url, alt: 'Nameplate photo', className: 'mt-4 w-full rounded-xl' }));
   }
+  card.dataset.unit = unit.id;
   const readings = unit.readings.map((r) => make('li', { textContent: readingText(r) }));
   card.append(
     make('h3', { className: 'mt-5 font-bold text-white', textContent: 'Readings' }),
@@ -137,12 +199,13 @@ function unitCard(unit, feet = null) {
     make('h3', { className: 'mt-5 mb-2 font-bold text-white', textContent: 'Notes' }),
     notes.box,
     make('div', { className: 'mt-4 grid gap-4' },
-      shareBox(unit, notes.text), recallCheck(() => unit.fields.brand), locationButton(unit), deleteButton(unit)),
+      editBox(unit),
+      shareBox('Share this unit', title(unit), async () => [{ ...(await getOne('units', unit.id) ?? unit), notes: notes.text() }]), recallCheck(() => unit.fields.brand), locationButton(unit), deleteButton(unit)),
   );
   return card;
 }
 
-async function showUnits(here = null) {
+async function showUnits(openId = null) {
   const mine = ++drawing;
   const units = newestFirst(await getAll('units'));
   if (mine !== drawing) return [];
@@ -150,7 +213,19 @@ async function showUnits(here = null) {
   const rest = units.filter((u) => !near.some((n) => n.unit === u));
   photoUrls.forEach((u) => URL.revokeObjectURL(u));
   photoUrls = [];
-  $('unit-list').replaceChildren(...near.map((n) => unitCard(n.unit, n.feet)), ...rest.map((u) => unitCard(u)));
+  const feetTo = new Map(near.map((n) => [n.unit, n.feet]));
+  $('unit-list').replaceChildren(...groupHouses([...near.map((n) => n.unit), ...rest]).map((house) => {
+    const known = house.units.filter((u) => feetTo.has(u)).map((u) => feetTo.get(u));
+    const feet = known.length ? Math.min(...known) : null;
+    if (house.units.length > 1) return houseCard(house, feet);
+    const [unit] = house.units;
+    return unitCard(unit, feet === null ? title(unit) : `${title(unit)}, ${distanceText(feet)}`);
+  }));
+  const opened = [...$('unit-list').querySelectorAll('[data-unit]')].find((c) => c.dataset.unit === openId);
+  if (opened) {
+    for (let box = opened; box; box = box.parentElement.closest('details')) box.open = true;
+    opened.scrollIntoView({ block: 'start' });
+  }
   $('units-empty').hidden = units.length > 0;
   $('units-export').disabled = units.length === 0;
   return near;
@@ -159,14 +234,15 @@ async function showUnits(here = null) {
 async function showNearby() {
   say('Finding your location...');
   try {
-    const here = await whereAmI();
+    const found = await whereAmI();
     if ($('units').hidden) return;
-    const [closest] = await showUnits(here);
+    here = found;
+    const [closest] = await showUnits();
     if (!closest) {
       say('No saved units have a location yet. Open a unit while you are there and tap "Set location to here".');
       return;
     }
-    const where = `${title(closest.unit)}, ${distanceText(closest.feet)}.`;
+    const where = `${closest.unit.nickname || title(closest.unit)}, ${distanceText(closest.feet)}.`;
     if (closest.feet <= NEAR_FEET) {
       $('unit-list').firstElementChild.open = true;
       say(`Closest unit: ${where} Make sure the model matches before relying on it.`);
@@ -184,7 +260,7 @@ async function greetNearby() {
   const units = (await getAll('units')).filter((u) => u.location);
   if (!units.length) return;
   const [closest] = byDistance(units, await whereAmI());
-  if (closest?.feet <= NEAR_FEET) $('near-text').textContent = `You are near ${title(closest.unit)}. Tap to open it.`;
+  if (closest?.feet <= NEAR_FEET) $('near-text').textContent = `You are near ${closest.unit.nickname || title(closest.unit)}. Tap to open it.`;
 }
 
 async function fillReadingChoices() {
@@ -236,6 +312,7 @@ export function startUnits({ currentReading }) {
   document.addEventListener('screen', (event) => {
     if (event.detail === 'units') {
       say('');
+      here = null;
       showUnits();
     }
     if (event.detail === 'charging') fillReadingChoices();

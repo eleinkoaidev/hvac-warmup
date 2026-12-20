@@ -233,8 +233,17 @@
         <div id="scan-recalls" class="mt-5"></div>
         <div class="mt-5 grid gap-5 border-t border-gray-700 pt-5">
           <div>
-            <label class="field-label" for="unit-nickname">Address nickname</label>
-            <input id="unit-nickname" class="field" type="text" autocomplete="off">
+            <label class="field-label" for="unit-part">What is this?</label>
+            <select id="unit-part" class="field">
+              <option value="">Not chosen</option>
+            </select>
+            <p id="part-note" class="mt-1 text-sm text-gray-300"></p>
+          </div>
+          <div>
+            <label class="field-label" for="unit-nickname">House or address nickname</label>
+            <input id="unit-nickname" class="field" type="text" maxlength="100" autocomplete="off">
+            <p class="my-2 text-sm text-gray-300">Use the same name for everything at this house to keep it together.</p>
+            <div id="house-choices" class="grid gap-3"></div>
           </div>
           <div>
             <label class="field-label" for="unit-notes">Notes</label>
