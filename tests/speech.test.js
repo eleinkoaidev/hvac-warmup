@@ -38,6 +38,14 @@ describe('voice commands', () => {
     expect(understand('what is the voltage', fields)).toEqual({ say: 'Voltage 208 or 230.' }));
   it('"what size breaker" reads MOCP', () =>
     expect(understand('what size breaker', fields)).toEqual({ say: 'M O C P 30 amps.' }));
+  it('reads settings only when they are on the plate', () => {
+    const plate = { targetSubcool: f('10 F'), gasPressure: f('3.5 IN WC'), temperatureRise: f('35-65 F') };
+    expect(understand('what is the target subcooling', plate)).toEqual({ say: 'Target subcool 10 F.' });
+    expect(understand('what is the gas pressure', plate)).toEqual({ say: 'Gas manifold pressure 3.5 IN WC.' });
+    expect(understand('what is the temperature rise', plate)).toEqual({ say: 'Temperature rise 35-65 F.' });
+    expect(understand('what is the target subcooling', fields)).toEqual({ say: NO_DATA });
+    expect(understand('what should the gas pressure be', plate)).toEqual({ say: NO_DATA });
+  });
   it('refuses anything not clearly printed on the plate', () => {
     for (const q of ['what is the serial', 'what phase is it', 'how many tons', 'what is the target superheat',
       'how much charge should I add', 'what does fault code 3 mean', 'tell me a joke', '']) {

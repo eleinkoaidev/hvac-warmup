@@ -1,4 +1,5 @@
 // Saved unit records: building, exporting and safely importing them.
+import { cleanLocation } from './geo.js';
 import { FIELDS } from './nameplate.js';
 
 const READING_NUMBERS = ['suctionPsig', 'suctionLine', 'headPsig', 'liquidLine', 'superheat', 'subcool'];
@@ -18,6 +19,7 @@ export function cleanUnit(u) {
     date: u.date,
     nickname: text(u.nickname, 100),
     notes: text(u.notes, 5000),
+    location: cleanLocation(u.location),
     fields: Object.fromEntries(Object.keys(FIELDS).map((k) => [k, text(u.fields?.[k], 120) || null])),
     readings: (Array.isArray(u.readings) ? u.readings : []).map(cleanReading).filter(Boolean),
   };

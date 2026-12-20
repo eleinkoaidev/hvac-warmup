@@ -15,6 +15,10 @@ export const FIELDS = {
   compressorLra: 'Compressor LRA',
   fanFla: 'Fan motor FLA',
   capacity: 'Tonnage or BTU',
+  targetSubcool: 'Target subcool',
+  btuInput: 'Gas input (BTU/h)',
+  gasPressure: 'Gas manifold pressure',
+  temperatureRise: 'Temperature rise',
 };
 
 // Always on screen, so a missed one is noticed and can be typed in.
@@ -33,9 +37,14 @@ const PHOTO_PROBLEMS = ['blurry', 'glare', 'cropped', 'too_dark', 'not_a_namepla
 export const PROMPT = `Read the HVAC equipment nameplate in this photo.
 Copy each value exactly as printed, including units and punctuation.
 If a value is missing, hidden or unreadable, set value to null. Never guess or complete a partial value.
-confidence is how sure you are of every character: high, medium or low.
+confidence is how sure you are of every character.
+high: every character is sharp and could not be mistaken for another. medium: one or two characters are faint, dirty or could be another character. low: more than that is in doubt.
+unclear: if any character is in doubt, say which and what else it could be, such as "10th character: I or 1". Otherwise null.
 printed is true only if the value itself is printed on the plate, and false if you worked it out from something else.
 manufactureDate: only if a date is printed. Never work it out from the serial number.
+capacity is cooling tonnage or BTU, or heating output. btuInput is the gas heating input only.
+targetSubcool is the subcooling the plate says to charge to. temperatureRise is the allowed air temperature rise or range.
+gasPressure is the manifold pressure only. Never put the inlet or supply pressure there. If the plate lists several gases, copy each with its gas name.
 If the plate lists several compressors or fans, put all their values in the one field, separated by " / ".
 photo.usable is false if blur, glare, darkness or cropping stops you from reading the model or serial.
 List what is wrong in photo.problems.
@@ -47,8 +56,9 @@ const fieldSchema = {
     value: { type: ['string', 'null'] },
     confidence: { type: 'string', enum: CONFIDENCE },
     printed: { type: 'boolean' },
+    unclear: { type: ['string', 'null'] },
   },
-  required: ['value', 'confidence', 'printed'],
+  required: ['value', 'confidence', 'printed', 'unclear'],
 };
 
 export const SCHEMA = {
@@ -80,7 +90,29 @@ function cleanField(key, raw) {
   if (!value || value.length > 120 || NOTHING.test(value)) return empty;
   const printed = raw.printed === true;
   if (key === 'manufactureDate' && !printed) return empty;
-  return { value, printed, confidence: CONFIDENCE.includes(raw.confidence) ? raw.confidence : 'low' };
+  let confidence = CONFIDENCE.includes(raw.confidence) ? raw.confidence : 'low';
+  let unclear = typeof raw.unclear === 'string' ? raw.unclear.trim().slice(0, 120) : '';
+  if (NOTHING.test(unclear)) unclear = '';
+  // The letters I and O look like 1 and 0 on many plates, so never call these certain.
+  if (!unclear && ['model', 'serial'].includes(key) && /[IO]/i.test(value)) {
+    unclear = 'The letters I and O can look like 1 and 0';
+  }
+  if (unclear && confidence === 'high') confidence = 'medium';
+  return { value, printed, confidence, ...(unclear && { unclear }) };
+}
+
+// Traffic light for one value: green, yellow or red. Null when there is no value.
+export function trafficLight(field) {
+  if (!field?.value) return null;
+  if (!field.printed || field.confidence === 'low') return 'red';
+  return field.confidence === 'medium' ? 'yellow' : 'green';
+}
+
+// The plate's target subcool as a number, only when it is certain and is one plain number.
+export function plateTarget(field) {
+  if (trafficLight(field) !== 'green') return null;
+  const numbers = field.value.match(/\d+(\.\d+)?/g) ?? [];
+  return numbers.length === 1 && !/[-+±]|c\b/i.test(field.value) ? Number(numbers[0]) : null;
 }
 
 const firstNumber = (field) => Number(field.value?.match(/\d+(\.\d+)?/)?.[0] ?? NaN);

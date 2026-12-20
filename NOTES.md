@@ -6,7 +6,10 @@ Start here in a new session. Plain-language status first, technical details afte
 
 - Done and pushed to master: calculator with seven refrigerants, offline use, nameplate scanner, spoken results and voice commands, saved units.
 - 91 automatic checks passed on the last full run (`npm test`).
-- Not live yet. The Cloudflare site and Google key do not exist as far as we know.
+- Live since 2026-12-20 at https://hvac.eleinko.com. A push to master goes live by itself. Both scanner secrets are set.
+- First real scan worked on 2026-12-20 (a 1989 furnace plate).
+- Added 2026-12-20: confidence colors, recall lookup (CPSC, called from the phone), furnace and subcool plate fields, units near me.
+- Unit locations stay on the phone and go into exported files. There is still no online database.
 
 ## Waiting on the owner
 

@@ -1,11 +1,14 @@
 import { $, all, make, show } from './dom.js';
-import { getAll, put, remove } from './db.js';
-import { FIELDS, matchRefrigerant, splitFields } from './lib/nameplate.js';
+import { getAll, getOne, put, remove } from './db.js';
+import { whereAmI } from './location.js';
+import { recallCheck } from './recalls.js';
+import { FIELDS, matchRefrigerant, plateTarget, splitFields, trafficLight } from './lib/nameplate.js';
 import { shrinkPhoto, toBase64 } from './lib/photo.js';
 import { quiet, speakSummary, startVoice, unlockAudio } from './voice.js';
 
 const PASSCODE_KEY = 'team-passcode';
 const PHOTO_KEY = 'save-photos';
+const LOCATION_KEY = 'save-location';
 const ADVICE = {
   blurry: 'The photo is blurry. Hold still and tap the plate to focus.',
   glare: 'Glare is covering part of the plate. Try from an angle.',
@@ -83,7 +86,7 @@ async function send(photo, queueId = null) {
     return say(`${advice || 'The plate could not be read.'} Please take another photo.`, true);
   }
   say('');
-  return showResult(body, photo);
+  return showResult(body, photo, queueId !== null);
 }
 
 // One scan at a time, so double taps do not send twice.
@@ -109,28 +112,38 @@ const scanPicture = (source) => run(async () => {
 
 function noteFor(field) {
   if (field.value === null) return 'Not found on the plate.';
-  if (!field.printed) return 'Worked out by the AI, not printed. Check this.';
-  if (field.confidence === 'low') return 'Low confidence. Check this against the plate.';
-  if (field.confidence === 'medium') return 'Medium confidence. Check this.';
-  return '';
+  const why = field.unclear ? ` ${field.unclear.replace(/\.$/, '')}.` : '';
+  if (!field.printed) return `\u25CF Red: worked out by the AI, not printed. Check this.${why}`;
+  if (field.confidence === 'low') return `\u25CF Red: low confidence. Check this against the plate.${why}`;
+  if (field.confidence === 'medium') return `\u25CF Yellow: medium confidence. Check this.${why}`;
+  return '\u25CF Green: high confidence.';
+}
+
+function showConfidence() {
+  const lights = Object.values(scanned).map(trafficLight);
+  const part = (color, words) => make('span', {
+    className: `${color} font-bold`, textContent: `\u25CF ${lights.filter((l) => l === color).length} ${words}`,
+  });
+  $('confidence').replaceChildren(part('green', 'look clear'), part('yellow', 'to check'), part('red', 'doubtful'));
 }
 
 function fieldRow(key, field) {
   const id = `field-${key}`;
-  const unsure = field.value !== null && (field.confidence !== 'high' || !field.printed);
+  const light = trafficLight(field);
   const note = make('p', {
-    className: `mt-1 text-sm font-bold ${unsure ? 'yellow' : 'text-gray-300'}`,
+    className: `mt-1 text-sm font-bold ${light ?? 'text-gray-300'}`,
     textContent: noteFor(field),
   });
   const input = make('input', {
-    id, className: `field ${unsure ? 'unsure' : ''}`, type: 'text', autocomplete: 'off', value: field.value ?? '',
+    id, className: `field ${light ? `light-${light}` : ''}`, type: 'text', autocomplete: 'off', value: field.value ?? '',
   });
   input.dataset.field = key;
   input.addEventListener('input', () => {
-    input.classList.remove('unsure');
+    input.className = 'field';
     note.className = 'mt-1 text-sm font-bold text-gray-300';
     note.textContent = 'Edited by you.';
     scanned[key] = { value: input.value.trim() || null, confidence: 'high', printed: true };
+    showConfidence();
     if (key === 'refrigerant') offerCalculator();
   });
   const row = make('div', {}, make('label', { className: 'field-label', htmlFor: id, textContent: FIELDS[key] }), input, note);
@@ -155,7 +168,7 @@ function showEmptyFields(open) {
   $('empty-toggle').textContent = `${open ? 'Hide' : 'Show'} ${count} empty ${count === 1 ? 'field' : 'fields'}`;
 }
 
-function showResult(body, photo) {
+function showResult(body, photo, takenEarlier) {
   currentPhoto = photo;
   scanned = { ...body.fields };
   const { shown, empty } = splitFields(body.fields);
@@ -164,6 +177,10 @@ function showResult(body, photo) {
   $('empty-fields').replaceChildren(...rows(empty));
   $('empty-toggle').hidden = empty.length === 0;
   showEmptyFields(false);
+  showConfidence();
+  $('scan-recalls').replaceChildren(recallCheck(() => $('field-brand').value));
+  // A photo from the waiting list may have been taken at another address.
+  $('save-location').checked = !takenEarlier && localStorage.getItem(LOCATION_KEY) !== 'no';
   const warnings = [...body.warnings, ...body.photo.problems.map((p) => ADVICE[p])];
   $('scan-warnings').replaceChildren(...warnings.map((w) => make('p', { className: 'yellow mb-2 font-bold', textContent: w })));
   $('unit-nickname').value = '';
@@ -185,6 +202,24 @@ async function saveUnit() {
   };
   if ($('save-photos').checked) unit.photo = currentPhoto;
   await put('units', unit);
+  if ($('save-location').checked) addLocation(unit.id);
+}
+
+// Runs after the unit is safely saved, because finding the location can take a while.
+async function addLocation(id) {
+  const tell = (text) => {
+    $('scan-status').textContent = text;
+    $('units-status').textContent = text;
+  };
+  try {
+    const { lat, lon } = await whereAmI();
+    const latest = await getOne('units', id);
+    if (!latest) return;
+    await put('units', { ...latest, location: { lat, lon } });
+    tell('Unit saved with its location.');
+  } catch (error) {
+    tell(`Unit saved without a location. ${error.message}`);
+  }
 }
 
 function closeResult(message) {
@@ -277,7 +312,10 @@ export function startScanner({ refrigerants, openCalculator }) {
   $('save-photos').checked = localStorage.getItem(PHOTO_KEY) === 'yes';
   $('save-photos').addEventListener('change', (e) => localStorage.setItem(PHOTO_KEY, e.target.checked ? 'yes' : 'no'));
   $('empty-toggle').addEventListener('click', () => showEmptyFields($('empty-fields').hidden));
-  $('use-refrigerant').addEventListener('click', (e) => openCalculator(e.target.dataset.refrigerant));
+  $('save-location').addEventListener('change', (e) => localStorage.setItem(LOCATION_KEY, e.target.checked ? 'yes' : 'no'));
+  $('use-refrigerant').addEventListener('click', (e) => {
+    openCalculator(e.target.dataset.refrigerant, plateTarget(scanned.targetSubcool));
+  });
   $('unit-save').addEventListener('click', () => run(async () => {
     await saveUnit();
     closeResult('');

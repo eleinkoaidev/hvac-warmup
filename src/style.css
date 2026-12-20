@@ -30,7 +30,9 @@
   .primary { @apply border-white bg-attic-yellow text-black; }
   .file-button { @apply relative flex items-center justify-center text-center; }
   .file-button:focus-within { outline: 3px solid var(--color-attic-blue); outline-offset: 3px; }
-  .field.unsure { @apply border-attic-yellow; }
+  .field.light-green { border-color: #22c55e; }
+  .field.light-yellow { @apply border-attic-yellow; }
+  .field.light-red { border-color: #f87171; }
   .back { @apply shrink-0 whitespace-nowrap min-h-14 px-5 rounded-xl bg-gray-800 border border-gray-600 font-bold text-white cursor-pointer; }
   .home-button {
     @apply w-full min-h-36 text-left bg-attic-panel p-7 rounded-2xl border border-gray-700 border-l-8 cursor-pointer;

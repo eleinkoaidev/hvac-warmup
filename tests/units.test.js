@@ -17,6 +17,13 @@ describe('export and import', () => {
     expect(added[0]).toMatchObject({ id: 'a', nickname: 'Test house', notes: 'Attic', fields: { model: 'TEST-123', serial: null } });
     expect(added[0].readings).toEqual([reading]);
   });
+  it('keeps a good location and drops a bad one', () => {
+    const trip = (location) => importUnits(exportUnits([unit('a', { location })]), []).added[0].location;
+    expect(trip({ lat: 36.16, lon: -86.78 })).toEqual({ lat: 36.16, lon: -86.78 });
+    expect(trip({ lat: 'x', lon: 1 })).toBeNull();
+    expect(trip({ lat: 91, lon: 1 })).toBeNull();
+    expect(trip(undefined)).toBeNull();
+  });
   it('never exports photos', () =>
     expect(exportUnits([unit('a', { photo: 'PHOTO' })])).not.toContain('PHOTO'));
   it('skips units already on the phone and repeats in the file', () => {

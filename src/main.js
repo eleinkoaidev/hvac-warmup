@@ -150,6 +150,7 @@ $('suction-sign').addEventListener('click', () => {
   update();
 });
 all('#charging input[type="text"]').forEach((i) => i.addEventListener('input', update));
+$('target-sc').addEventListener('input', () => { $('target-from-plate').hidden = true; });
 $('slider').addEventListener('input', updateSlider);
 $('refrigerant').addEventListener('change', chooseRefrigerant);
 
@@ -158,8 +159,10 @@ chooseRefrigerant();
 startUnits({ currentReading });
 startScanner({
   refrigerants: tables.map((t) => t.refrigerant),
-  openCalculator(refrigerant) {
+  openCalculator(refrigerant, target) {
     $('refrigerant').value = refrigerant;
+    $('target-sc').value = target ?? '';
+    $('target-from-plate').hidden = target === null;
     chooseRefrigerant();
     show('charging');
   },

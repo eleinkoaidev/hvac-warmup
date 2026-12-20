@@ -82,6 +82,14 @@ const QUESTIONS = [
   ['capacity', /\b(ton|tons|tonnage|btu|capacity)\b/],
   ['brand', /\b(brand|make)\b/],
 ];
+// Settings that are sometimes printed on the plate.
+const PLATE_SETTINGS = [
+  ['targetSubcool', /\btarget sub ?cool(ing)?\b/],
+  ['gasPressure', /\b(gas|manifold) pressure\b/],
+  ['temperatureRise', /\btemp(erature)? rise\b/],
+  ['btuInput', /\b(btu|gas) input\b|\binput btus?\b/],
+];
+const ADVICE = /\b(should|why|fix|fault|error|code|add|normal)\b/;
 // These ask for advice or a live reading, which the plate cannot answer.
 const NOT_ON_PLATE = /\b(should|target|superheat|sub ?cool(ing)?|pressure|why|fix|fault|error|code|add|normal)\b/;
 
@@ -91,8 +99,9 @@ export function understand(heard, fields) {
   if (/\b(repeat|again)\b/.test(text)) return { action: 'repeat' };
   if (/\bnext unit\b/.test(text)) return { action: 'next' };
   if (/\bmore( detail| details)?\b/.test(text)) return { action: 'more' };
-  if (NOT_ON_PLATE.test(text)) return { say: NO_DATA };
-  const match = QUESTIONS.find(([, pattern]) => pattern.test(text));
+  const setting = !ADVICE.test(text) && PLATE_SETTINGS.find(([, pattern]) => pattern.test(text));
+  if (!setting && NOT_ON_PLATE.test(text)) return { say: NO_DATA };
+  const match = setting || QUESTIONS.find(([, pattern]) => pattern.test(text));
   const answer = match && sayField(match[0], fields);
   return { say: answer ? `${answer}.` : NO_DATA };
 }

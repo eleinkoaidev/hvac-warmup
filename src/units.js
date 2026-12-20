@@ -1,5 +1,8 @@
-import { $, make } from './dom.js';
+import { $, make, show } from './dom.js';
 import { getAll, getOne, put, remove } from './db.js';
+import { alreadyAllowed, whereAmI } from './location.js';
+import { recallCheck } from './recalls.js';
+import { NEAR_FEET, byDistance, distanceText } from './lib/geo.js';
 import { FIELDS } from './lib/nameplate.js';
 import { exportUnits, importUnits } from './lib/units.js';
 
@@ -9,6 +12,7 @@ const say = (text) => { $('units-status').textContent = text; };
 const degrees = (n) => (n === null ? '--' : `${n.toFixed(1)}°`);
 const newestFirst = (units) => units.sort((a, b) => b.date.localeCompare(a.date));
 let photoUrls = [];
+let drawing = 0; // only the newest request to draw the list wins
 
 const readingText = (r) => `${day(r.date)}, ${r.refrigerant}: `
   + `suction ${r.suctionPsig ?? '--'} psig / ${r.suctionLine ?? '--'}°F, `
@@ -45,7 +49,27 @@ function notesBox(unit) {
   return notes;
 }
 
-function unitCard(unit) {
+function locationButton(unit) {
+  const label = (hasOne) => (hasOne ? 'Change location to here' : 'Set location to here');
+  const button = make('button', { className: 'choice', textContent: label(unit.location) });
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    say('Finding your location...');
+    try {
+      const { lat, lon } = await whereAmI();
+      const latest = await getOne('units', unit.id);
+      if (latest) await put('units', { ...latest, location: { lat, lon } });
+      button.textContent = label(true);
+      say(`Location saved for ${title(unit)}.`);
+    } catch (error) {
+      say(error.message);
+    }
+    button.disabled = false;
+  });
+  return button;
+}
+
+function unitCard(unit, feet = null) {
   const details = make('dl', { className: 'grid grid-cols-2 gap-x-4 gap-y-2' });
   for (const [key, label] of Object.entries(FIELDS)) {
     if (!unit.fields[key]) continue;
@@ -55,7 +79,7 @@ function unitCard(unit) {
     );
   }
   const card = make('details', { className: 'panel' },
-    make('summary', { className: 'min-h-12 cursor-pointer text-lg font-bold text-white', textContent: title(unit) }),
+    make('summary', { className: 'min-h-12 cursor-pointer text-lg font-bold text-white', textContent: feet === null ? title(unit) : `${title(unit)}, ${distanceText(feet)}` }),
     make('p', { className: 'mb-4 text-sm text-gray-300', textContent: `Saved ${day(unit.date)}` }),
     details);
   if (unit.photo) {
@@ -71,18 +95,55 @@ function unitCard(unit) {
       : make('p', { className: 'text-sm text-gray-300', textContent: 'None yet. Save them from the calculator.' }),
     make('h3', { className: 'mt-5 mb-2 font-bold text-white', textContent: 'Notes' }),
     notesBox(unit),
-    make('div', { className: 'mt-4' }, deleteButton(unit)),
+    make('div', { className: 'mt-4 grid gap-4' },
+      recallCheck(() => unit.fields.brand), locationButton(unit), deleteButton(unit)),
   );
   return card;
 }
 
-async function showUnits() {
+async function showUnits(here = null) {
+  const mine = ++drawing;
   const units = newestFirst(await getAll('units'));
+  if (mine !== drawing) return [];
+  const near = here ? byDistance(units, here) : [];
+  const rest = units.filter((u) => !near.some((n) => n.unit === u));
   photoUrls.forEach((u) => URL.revokeObjectURL(u));
   photoUrls = [];
-  $('unit-list').replaceChildren(...units.map(unitCard));
+  $('unit-list').replaceChildren(...near.map((n) => unitCard(n.unit, n.feet)), ...rest.map((u) => unitCard(u)));
   $('units-empty').hidden = units.length > 0;
   $('units-export').disabled = units.length === 0;
+  return near;
+}
+
+async function showNearby() {
+  say('Finding your location...');
+  try {
+    const here = await whereAmI();
+    if ($('units').hidden) return;
+    const [closest] = await showUnits(here);
+    if (!closest) {
+      say('No saved units have a location yet. Open a unit while you are there and tap "Set location to here".');
+      return;
+    }
+    const where = `${title(closest.unit)}, ${distanceText(closest.feet)}.`;
+    if (closest.feet <= NEAR_FEET) {
+      $('unit-list').firstElementChild.open = true;
+      say(`Closest unit: ${where} Make sure the model matches before relying on it.`);
+    } else {
+      say(`Nothing saved close by. The closest is ${where}`);
+    }
+  } catch (error) {
+    say(error.message);
+  }
+}
+
+// If location was already allowed, the home button names the unit you are standing near.
+async function greetNearby() {
+  if (!(await alreadyAllowed())) return;
+  const units = (await getAll('units')).filter((u) => u.location);
+  if (!units.length) return;
+  const [closest] = byDistance(units, await whereAmI());
+  if (closest?.feet <= NEAR_FEET) $('near-text').textContent = `You are near ${title(closest.unit)}. Tap to open it.`;
 }
 
 async function fillReadingChoices() {
@@ -116,6 +177,12 @@ async function importFile(event) {
 }
 
 export function startUnits({ currentReading }) {
+  $('home-near').addEventListener('click', () => {
+    show('units');
+    showNearby();
+  });
+  $('units-near').addEventListener('click', showNearby);
+  greetNearby().catch(() => {});
   $('units-export').addEventListener('click', exportFile);
   $('units-import').addEventListener('change', importFile);
   $('reading-save').addEventListener('click', async () => {
