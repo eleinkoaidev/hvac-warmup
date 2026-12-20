@@ -40,13 +40,23 @@ function deleteButton(unit) {
 function notesBox(unit) {
   const notes = make('textarea', { className: 'field py-3 text-lg', rows: 3, value: unit.notes });
   notes.setAttribute('aria-label', 'Notes');
-  notes.addEventListener('change', async () => {
-    const latest = await getOne('units', unit.id);
-    if (!latest) return;
-    await put('units', { ...latest, notes: notes.value.trim() });
-    say('Notes saved.');
-  });
-  return notes;
+  const button = make('button', { className: 'choice mt-3', textContent: 'Save note' });
+  const status = make('p', { className: 'mt-2 font-bold text-white' });
+  status.setAttribute('role', 'status');
+  const save = async () => {
+    try {
+      const latest = await getOne('units', unit.id);
+      if (!latest) return;
+      await put('units', { ...latest, notes: notes.value.trim() });
+      status.textContent = 'Note saved on this phone.';
+    } catch {
+      status.textContent = 'The note could not be saved. Try again.';
+    }
+  };
+  notes.addEventListener('input', () => { status.textContent = 'Not saved yet.'; });
+  notes.addEventListener('change', save); // also saves when tapping outside the box
+  button.addEventListener('click', save);
+  return { box: make('div', {}, notes, button, status), text: () => notes.value.trim() };
 }
 
 function locationButton(unit) {
@@ -125,9 +135,9 @@ function unitCard(unit, feet = null) {
       ? make('ul', { className: 'mt-2 grid gap-2 text-sm' }, ...readings)
       : make('p', { className: 'text-sm text-gray-300', textContent: 'None yet. Save them from the calculator.' }),
     make('h3', { className: 'mt-5 mb-2 font-bold text-white', textContent: 'Notes' }),
-    notes,
+    notes.box,
     make('div', { className: 'mt-4 grid gap-4' },
-      shareBox(unit, () => notes.value.trim()), recallCheck(() => unit.fields.brand), locationButton(unit), deleteButton(unit)),
+      shareBox(unit, notes.text), recallCheck(() => unit.fields.brand), locationButton(unit), deleteButton(unit)),
   );
   return card;
 }
@@ -195,11 +205,10 @@ async function importFile(event) {
   event.target.value = '';
   if (!file) return;
   try {
-    const ids = (await getAll('units')).map((u) => u.id);
-    const { added, skipped } = importUnits(await file.text(), ids);
-    for (const unit of added) await put('units', unit);
+    const { added, updated, skipped } = importUnits(await file.text(), await getAll('units'));
+    for (const unit of [...added, ...updated]) await put('units', unit);
     await showUnits();
-    say(`Added ${added.length}. Skipped ${skipped} already saved or unreadable.`);
+    say(`Added ${added.length}. Updated ${updated.length}. Skipped ${skipped} with nothing new or unreadable.`);
   } catch {
     say('That file could not be imported.');
   }

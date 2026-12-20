@@ -27,7 +27,7 @@ describe('export and import', () => {
   it('never exports photos', () =>
     expect(exportUnits([unit('a', { photo: 'PHOTO' })])).not.toContain('PHOTO'));
   it('skips units already on the phone and repeats in the file', () => {
-    const result = importUnits(exportUnits([unit('a'), unit('b'), unit('b')]), ['a']);
+    const result = importUnits(exportUnits([unit('a'), unit('b'), unit('b')]), [unit('a')]);
     expect(result.added.map((u) => u.id)).toEqual(['b']);
     expect(result.skipped).toBe(2);
   });
@@ -40,6 +40,39 @@ describe('export and import', () => {
   });
   it('refuses files from anything else', () => {
     for (const t of ['', '{}', '[]', '{"units":[]}']) expect(() => importUnits(t, [])).toThrow();
+  });
+});
+
+describe('importing a newer copy of a unit', () => {
+  const later = { ...reading, date: '2026-12-21T09:00:00.000Z', superheat: 12 };
+  const bring = (mine, theirs) => importUnits(exportUnits([theirs]), [mine]);
+
+  it('adds the new reading once, in date order', () => {
+    const { added, updated } = bring(unit('a', { readings: [later] }), unit('a', { readings: [reading, later] }));
+    expect(added).toEqual([]);
+    expect(updated[0].readings).toEqual([reading, later]);
+  });
+  it('keeps both notes when they differ, and the longer one when it contains the other', () => {
+    expect(bring(unit('a', { notes: 'Attic' }), unit('a', { notes: 'Bad cap' })).updated[0].notes)
+      .toBe('Attic\n\nFrom the imported copy:\nBad cap');
+    expect(bring(unit('a', { notes: 'Attic' }), unit('a', { notes: 'Attic, dog' })).updated[0].notes).toBe('Attic, dog');
+    expect(bring(unit('a', { notes: 'Attic, dog' }), unit('a', { notes: 'Attic' })).updated).toEqual([]);
+  });
+  it('importing the same file twice, or sending it back, changes nothing more', () => {
+    const mine = unit('a', { notes: 'Attic' });
+    const theirs = unit('a', { notes: 'Bad cap', readings: [later] });
+    const [merged] = bring(mine, theirs).updated;
+    expect(bring(merged, theirs)).toMatchObject({ updated: [], skipped: 1 });
+    const [back] = bring(theirs, merged).updated;
+    expect(back.notes).toBe(merged.notes);
+    expect(back.readings).toHaveLength(2);
+  });
+  it('fills blanks but never replaces a value, photo or location on this phone', () => {
+    const here = { lat: 36, lon: -86 };
+    const mine = unit('a', { photo: 'PHOTO', location: here, fields: { model: 'MINE' } });
+    const theirs = unit('a', { location: { lat: 1, lon: 1 }, fields: { model: 'THEIRS', serial: 'S1' } });
+    const [u] = bring(mine, theirs).updated;
+    expect(u).toMatchObject({ photo: 'PHOTO', location: here, fields: { model: 'MINE', serial: 'S1' } });
   });
 });
 
