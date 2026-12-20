@@ -30,6 +30,12 @@ export function exportUnits(units) {
   return JSON.stringify({ app: 'hvac-pocket-guide', version: 1, units: units.map(cleanUnit) }, null, 2);
 }
 
+// A safe file name for one shared unit. Phones refuse to share .json files, so it ends in .txt.
+export function shareFileName(title) {
+  const name = title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return `hvac-unit-${name || 'shared'}.txt`;
+}
+
 // Returns only units that are not already on the phone. Nothing is overwritten.
 export function importUnits(fileText, existingIds) {
   const data = JSON.parse(fileText);

@@ -4,7 +4,7 @@ import { alreadyAllowed, whereAmI } from './location.js';
 import { recallCheck } from './recalls.js';
 import { NEAR_FEET, byDistance, distanceText } from './lib/geo.js';
 import { FIELDS } from './lib/nameplate.js';
-import { exportUnits, importUnits } from './lib/units.js';
+import { exportUnits, importUnits, shareFileName } from './lib/units.js';
 
 const title = (u) => u.nickname || [u.fields.brand, u.fields.model].filter(Boolean).join(' ') || 'Unnamed unit';
 const day = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -69,7 +69,38 @@ function locationButton(unit) {
   return button;
 }
 
+function download(file) {
+  const url = URL.createObjectURL(file);
+  make('a', { href: url, download: file.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+// Opens the phone's share menu with one unit in a small file. Downloads it if sharing is not available.
+function shareBox(unit, currentNotes) {
+  const button = make('button', { className: 'choice', textContent: 'Share this unit' });
+  button.addEventListener('click', async () => {
+    const latest = { ...(await getOne('units', unit.id) ?? unit), notes: currentNotes() };
+    const file = new File([exportUnits([latest])], shareFileName(title(unit)), { type: 'text/plain' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'HVAC unit' });
+        say('Shared. The other tech saves the file, then taps Saved Units and Import file.');
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return; // the user closed the share menu
+      }
+    }
+    download(file);
+    say('Saved to your downloads. Send that file to the other tech, who taps Saved Units and Import file.');
+  });
+  return make('div', {}, button, make('p', {
+    className: 'mt-2 text-sm text-gray-300',
+    textContent: 'Sends the plate values, readings, nickname, notes and location. Not the photo.',
+  }));
+}
+
 function unitCard(unit, feet = null) {
+  const notes = notesBox(unit);
   const details = make('dl', { className: 'grid grid-cols-2 gap-x-4 gap-y-2' });
   for (const [key, label] of Object.entries(FIELDS)) {
     if (!unit.fields[key]) continue;
@@ -94,9 +125,9 @@ function unitCard(unit, feet = null) {
       ? make('ul', { className: 'mt-2 grid gap-2 text-sm' }, ...readings)
       : make('p', { className: 'text-sm text-gray-300', textContent: 'None yet. Save them from the calculator.' }),
     make('h3', { className: 'mt-5 mb-2 font-bold text-white', textContent: 'Notes' }),
-    notesBox(unit),
+    notes,
     make('div', { className: 'mt-4 grid gap-4' },
-      recallCheck(() => unit.fields.brand), locationButton(unit), deleteButton(unit)),
+      shareBox(unit, () => notes.value.trim()), recallCheck(() => unit.fields.brand), locationButton(unit), deleteButton(unit)),
   );
   return card;
 }
@@ -154,10 +185,8 @@ async function fillReadingChoices() {
 }
 
 async function exportFile() {
-  const file = new Blob([exportUnits(await getAll('units'))], { type: 'application/json' });
-  const url = URL.createObjectURL(file);
-  make('a', { href: url, download: `hvac-units-${new Date().toISOString().slice(0, 10)}.json` }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  const name = `hvac-units-${new Date().toISOString().slice(0, 10)}.json`;
+  download(new File([exportUnits(await getAll('units'))], name, { type: 'application/json' }));
   say('Exported. Photos are not included.');
 }
 

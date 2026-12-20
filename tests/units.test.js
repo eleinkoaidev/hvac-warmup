@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exportUnits, importUnits } from '../src/lib/units.js';
+import { exportUnits, importUnits, shareFileName } from '../src/lib/units.js';
 import { fitWithin } from '../src/lib/photo.js';
 
 const reading = {
@@ -40,6 +40,14 @@ describe('export and import', () => {
   });
   it('refuses files from anything else', () => {
     for (const t of ['', '{}', '[]', '{"units":[]}']) expect(() => importUnits(t, [])).toThrow();
+  });
+});
+
+describe('shared file name', () => {
+  it('is safe and ends in .txt', () => {
+    expect(shareFileName('Smith house #2')).toBe('hvac-unit-Smith-house-2.txt');
+    expect(shareFileName('../a/b')).toBe('hvac-unit-a-b.txt');
+    expect(shareFileName('***')).toBe('hvac-unit-shared.txt');
   });
 });
 
