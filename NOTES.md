@@ -1,36 +1,48 @@
-# Handoff notes, 2026-12-19
+# Handoff notes, 2026-12-20
 
 Start here in a new session. Plain-language status first, technical details after.
 
 ## Where things stand
 
-- Done and pushed to master: calculator with seven refrigerants, offline use, nameplate scanner, spoken results and voice commands, saved units.
-- 91 automatic checks passed on the last full run (`npm test`).
-- Live since 2026-12-20 at https://hvac.eleinko.com. A push to master goes live by itself. Both scanner secrets are set.
-- First real scan worked on 2026-12-20 (a 1989 furnace plate).
-- Added 2026-12-20: confidence colors, recall lookup (CPSC, called from the phone), furnace and subcool plate fields, units near me.
-- Unit locations stay on the phone and go into exported files. There is still no online database.
+- Live at https://hvac.eleinko.com. A push to master goes live by itself in about a minute. Both scanner secrets are set in Cloudflare.
+- Everything is pushed. 127 automatic checks passed on the last run (`npm test`).
+- Working: calculator with seven refrigerants, offline use, nameplate scanner with confidence colors and a progress screen, recall lookup (CPSC), spoken results and voice commands.
+- Saved units: grouped by house, editable, notes with a save button, share one unit or a whole house as a file, importing merges instead of duplicating.
+- Units Near Me: shows that it is looking, then flashes and shows a NEARBY badge when a saved house is close.
+- Units, notes and locations are stored only on each phone. Locations are included in shared files. There is no online database.
 
-## Waiting on the owner
+## Proven on the owner's real phone
 
-1. Follow `SETUP.md`: Google Gemini key, Cloudflare Pages project, two secrets. Never paste the key or passcode into chat.
-2. Send `QUESTIONS.md` (12 questions) to the tech and bring back the answers.
-3. Share the site's web address once it is up, so it can be checked.
+- Scanning one 1989 furnace plate. The second scan took 6.1 seconds and every value matched the plate.
+- Saving a location, finding the house again, and the flash.
 
-## Next work
+## Resume here
 
-1. Check the live site, then run the checklist below.
-2. Fault codes by brand. Needs the brand list (question 9) and manufacturer sources.
-3. Serial number date decoding. No rules exist in `data/` yet. Needs brands and verified sources.
-4. Revisit color limits, wet bulb presets and safety text after the answers arrive.
-5. Change `verified` to true only after the tech has checked a table against a chart they trust.
+1. The owner scans an outdoor unit, taps "Same house", saves, and sends the plate photo and result screenshots. Compare every value, especially refrigerant, charge and amp ratings.
+2. If that is good, the owner sends the tech the address and the passcode. The tech is in another state and tests alone.
+3. The owner sends `QUESTIONS.md` (12 questions) to the tech and brings back the answers. Offered: rewrite it as a short text message.
+
+## Later, not started
+
+- Fault codes by brand, and unit age from serial numbers. Both need the brand list (question 9) and verified sources.
+- A button that finds the manual for a scanned model.
+- A shared online database. Advice given: use the app for a week or two first. It would also need a change to the "no database" rule below.
+- Revisit color limits, wet bulb presets and safety text after the answers arrive.
+- Change `verified` to true only after the tech has checked a table against a chart they trust.
 
 ## Never tested for real
 
-- A real Gemini call. AI replies were simulated, so nameplate reading accuracy is unknown.
-- A real phone, live camera, real microphone or Bluetooth headset.
-- A live deployment.
-- The Export button was not clicked in a browser. Its logic has unit tests.
+- An outdoor unit plate.
+- Sharing a unit or house between two phones.
+- Offline use on the live site.
+- Voice commands, a real microphone or a Bluetooth headset.
+
+## Lessons learned
+
+- Leave `THINKING_LEVEL` in `server/config.js` at `low`. `high` was slow. At `low`, one faint date digit was already marked green instead of yellow, so do not go down to `minimal`.
+- The first open after an update can show the old version. Close and reopen the app.
+- A Cloudflare secret once failed because its name had a trailing space.
+- The address sometimes fails to resolve on the owner's home network. Cause not confirmed. Trying again works.
 
 ## Checklist on a real phone
 
