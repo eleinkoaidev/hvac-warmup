@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIELDS, cleanResult, matchRefrigerant } from '../src/lib/nameplate.js';
+import { FIELDS, cleanResult, matchRefrigerant, splitFields } from '../src/lib/nameplate.js';
 
 const field = (value, confidence = 'high', printed = true) => ({ value, confidence, printed });
 const answer = (fields, photo = { usable: true, problems: [] }) => cleanResult(JSON.stringify({ photo, fields }));
@@ -36,6 +36,24 @@ describe('cleaning the AI answer', () => {
   });
   it('rejects replies that are not the agreed JSON', () => {
     for (const t of ['', 'hello', 'null', '[]', '{}']) expect(() => cleanResult(t)).toThrow();
+  });
+});
+
+describe('tucking away empty fields', () => {
+  it('a furnace plate with 4 values shows 4 and tucks away 10', () => {
+    const { fields } = answer({ brand: field('A'), model: field('B'), serial: field('C'), manufactureDate: field('08-89') });
+    const { shown, empty } = splitFields(fields);
+    expect(shown).toEqual(['brand', 'model', 'serial', 'manufactureDate']);
+    expect(empty).toHaveLength(10);
+  });
+  it('a full plate shows all 14 and tucks away none', () => {
+    const full = Object.fromEntries(Object.keys(FIELDS).map((k) => [k, field('X')]));
+    expect(splitFields(answer(full).fields)).toEqual({ shown: Object.keys(FIELDS), empty: [] });
+  });
+  it('brand, model and serial stay visible even when not found', () => {
+    const { shown, empty } = splitFields(answer({ voltage: field('208/230') }).fields);
+    expect(shown).toEqual(['brand', 'model', 'serial', 'voltage']);
+    expect(empty).toContain('refrigerant');
   });
 });
 

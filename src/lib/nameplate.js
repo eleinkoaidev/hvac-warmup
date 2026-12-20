@@ -17,6 +17,16 @@ export const FIELDS = {
   capacity: 'Tonnage or BTU',
 };
 
+// Always on screen, so a missed one is noticed and can be typed in.
+const ALWAYS_SHOWN = ['brand', 'model', 'serial'];
+
+// Splits the field names into those to show and the empty ones to tuck away.
+export function splitFields(fields) {
+  const keys = Object.keys(FIELDS);
+  const isShown = (k) => ALWAYS_SHOWN.includes(k) || Boolean(fields[k]?.value);
+  return { shown: keys.filter(isShown), empty: keys.filter((k) => !isShown(k)) };
+}
+
 const CONFIDENCE = ['high', 'medium', 'low'];
 const PHOTO_PROBLEMS = ['blurry', 'glare', 'cropped', 'too_dark', 'not_a_nameplate'];
 

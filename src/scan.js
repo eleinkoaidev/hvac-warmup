@@ -1,6 +1,6 @@
 import { $, all, make, show } from './dom.js';
 import { getAll, put, remove } from './db.js';
-import { FIELDS, matchRefrigerant } from './lib/nameplate.js';
+import { FIELDS, matchRefrigerant, splitFields } from './lib/nameplate.js';
 import { shrinkPhoto, toBase64 } from './lib/photo.js';
 import { quiet, speakSummary, startVoice, unlockAudio } from './voice.js';
 
@@ -148,10 +148,22 @@ function offerCalculator() {
   button.textContent = `Open calculator with ${match}`;
 }
 
+function showEmptyFields(open) {
+  const count = $('empty-fields').childElementCount;
+  $('empty-fields').hidden = !open;
+  $('empty-toggle').setAttribute('aria-expanded', String(open));
+  $('empty-toggle').textContent = `${open ? 'Hide' : 'Show'} ${count} empty ${count === 1 ? 'field' : 'fields'}`;
+}
+
 function showResult(body, photo) {
   currentPhoto = photo;
   scanned = { ...body.fields };
-  $('fields').replaceChildren(...Object.keys(FIELDS).map((k) => fieldRow(k, body.fields[k])));
+  const { shown, empty } = splitFields(body.fields);
+  const rows = (keys) => keys.map((k) => fieldRow(k, body.fields[k]));
+  $('fields').replaceChildren(...rows(shown));
+  $('empty-fields').replaceChildren(...rows(empty));
+  $('empty-toggle').hidden = empty.length === 0;
+  showEmptyFields(false);
   const warnings = [...body.warnings, ...body.photo.problems.map((p) => ADVICE[p])];
   $('scan-warnings').replaceChildren(...warnings.map((w) => make('p', { className: 'yellow mb-2 font-bold', textContent: w })));
   $('unit-nickname').value = '';
@@ -264,6 +276,7 @@ export function startScanner({ refrigerants, openCalculator }) {
 
   $('save-photos').checked = localStorage.getItem(PHOTO_KEY) === 'yes';
   $('save-photos').addEventListener('change', (e) => localStorage.setItem(PHOTO_KEY, e.target.checked ? 'yes' : 'no'));
+  $('empty-toggle').addEventListener('click', () => showEmptyFields($('empty-fields').hidden));
   $('use-refrigerant').addEventListener('click', (e) => openCalculator(e.target.dataset.refrigerant));
   $('unit-save').addEventListener('click', () => run(async () => {
     await saveUnit();
