@@ -255,12 +255,24 @@ async function showNearby() {
 }
 
 // If location was already allowed, the home button names the unit you are standing near.
+// Runs each time the main screen opens, so deleted or renamed units never linger.
+const NEAR_TEXT = $('near-text').textContent;
+let greeting = 0;
 async function greetNearby() {
-  if (!(await alreadyAllowed())) return;
-  const units = (await getAll('units')).filter((u) => u.location);
-  if (!units.length) return;
-  const [closest] = byDistance(units, await whereAmI());
-  if (closest?.feet <= NEAR_FEET) $('near-text').textContent = `You are near ${closest.unit.nickname || title(closest.unit)}. Tap to open it.`;
+  const mine = ++greeting;
+  const tell = (text) => { if (mine === greeting) $('near-text').textContent = text; };
+  try {
+    const units = (await getAll('units')).filter((u) => u.location);
+    if (!units.length || !(await alreadyAllowed())) {
+      tell(NEAR_TEXT);
+      return;
+    }
+    const [closest] = byDistance(units, await whereAmI());
+    tell(closest?.feet <= NEAR_FEET
+      ? `You are near ${closest.unit.nickname || title(closest.unit)}. Tap to open it.` : NEAR_TEXT);
+  } catch {
+    tell(NEAR_TEXT);
+  }
 }
 
 async function fillReadingChoices() {
@@ -296,7 +308,7 @@ export function startUnits({ currentReading }) {
     showNearby();
   });
   $('units-near').addEventListener('click', showNearby);
-  greetNearby().catch(() => {});
+  greetNearby();
   $('units-export').addEventListener('click', exportFile);
   $('units-import').addEventListener('change', importFile);
   $('reading-save').addEventListener('click', async () => {
@@ -316,5 +328,6 @@ export function startUnits({ currentReading }) {
       showUnits();
     }
     if (event.detail === 'charging') fillReadingChoices();
+    if (event.detail === 'home') greetNearby();
   });
 }
