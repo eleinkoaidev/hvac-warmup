@@ -4,7 +4,7 @@
 
 export const keyName = 'GEMINI_API_KEY';
 
-export async function readImage({ model, apiKey, prompt, schema, imageBase64, signal }) {
+export async function readImage({ model, apiKey, prompt, schema, imageBase64, thinking, signal }) {
   const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     signal,
@@ -20,6 +20,7 @@ export async function readImage({ model, apiKey, prompt, schema, imageBase64, si
         { type: 'text', text: prompt },
         { type: 'image', data: imageBase64, mime_type: 'image/jpeg' },
       ],
+      generation_config: { thinking_level: thinking },
       response_format: { type: 'text', mime_type: 'application/json', schema },
     }),
   });

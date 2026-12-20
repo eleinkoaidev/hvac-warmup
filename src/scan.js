@@ -55,6 +55,7 @@ async function send(photo, queueId = null) {
   if (!passcode) return askPasscode(photo, queueId, 'Enter the team passcode to scan.');
 
   say('Reading the nameplate...');
+  const started = performance.now();
   const image = await toBase64(photo);
   let response;
   try {
@@ -87,6 +88,7 @@ async function send(photo, queueId = null) {
     return say(`${advice || 'The plate could not be read.'} Please take another photo.`, true);
   }
   say('');
+  $('scan-time').textContent = `Read in ${((performance.now() - started) / 1000).toFixed(1)} seconds.`;
   return showResult(body, photo, queueId !== null);
 }
 
@@ -98,7 +100,7 @@ async function run(work) {
     await work();
   } catch (error) {
     console.error(error);
-    say('Something went wrong. Try again.', true);
+    say(error.forUser ? error.message : 'Something went wrong. Try again.', true);
   } finally {
     busy = false;
   }

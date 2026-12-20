@@ -1,7 +1,7 @@
 // Cloudflare Pages Function: POST /api/scan
 // Holds the AI key, checks the team passcode, and returns cleaned nameplate fields.
 import {
-  DEFAULT_VISION_MODEL, MAX_IMAGE_BASE64_LENGTH, MAX_REQUESTS_PER_MINUTE, PROVIDER_TIMEOUT_MS,
+  DEFAULT_VISION_MODEL, MAX_IMAGE_BASE64_LENGTH, MAX_REQUESTS_PER_MINUTE, PROVIDER_TIMEOUT_MS, THINKING_LEVEL,
 } from '../../server/config.js';
 import { pickProvider } from '../../server/providers/index.js';
 import { PROMPT, SCHEMA, cleanResult } from '../../src/lib/nameplate.js';
@@ -59,7 +59,7 @@ export async function onRequestPost({ request, env }) {
   let text;
   try {
     text = await provider.readImage({
-      model, apiKey, prompt: PROMPT, schema: SCHEMA, imageBase64: image,
+      model, apiKey, prompt: PROMPT, schema: SCHEMA, imageBase64: image, thinking: THINKING_LEVEL,
       signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
   } catch (error) {

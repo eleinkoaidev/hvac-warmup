@@ -47,10 +47,10 @@ const PHOTO_PROBLEMS = ['blurry', 'glare', 'cropped', 'too_dark', 'not_a_namepla
 
 export const PROMPT = `Read the HVAC equipment nameplate in this photo.
 Copy each value exactly as printed, including units and punctuation.
-If a value is missing, hidden or unreadable, set value to null. Never guess or complete a partial value.
+Leave out every field that is not on the plate or cannot be read. Never guess or complete a partial value.
 confidence is how sure you are of every character.
 high: every character is sharp and could not be mistaken for another. medium: one or two characters are faint, dirty or could be another character. low: more than that is in doubt.
-unclear: if any character is in doubt, say which and what else it could be, such as "10th character: I or 1". Otherwise null.
+unclear: if any character is in doubt, say which and what else it could be, such as "10th character: I or 1". Otherwise leave it out.
 printed is true only if the value itself is printed on the plate, and false if you worked it out from something else.
 manufactureDate: only if a date is printed. Never work it out from the serial number.
 capacity is cooling tonnage or BTU, or heating output. btuInput is the gas heating input only.
@@ -70,7 +70,7 @@ const fieldSchema = {
     printed: { type: 'boolean' },
     unclear: { type: ['string', 'null'] },
   },
-  required: ['value', 'confidence', 'printed', 'unclear'],
+  required: ['value', 'confidence', 'printed'],
 };
 
 export const SCHEMA = {
@@ -87,8 +87,8 @@ export const SCHEMA = {
     },
     fields: {
       type: 'object',
+      // None are required, so the AI does not spend time writing out empty ones.
       properties: Object.fromEntries(Object.keys(FIELDS).map((k) => [k, fieldSchema])),
-      required: Object.keys(FIELDS),
     },
   },
   required: ['equipment', 'photo', 'fields'],

@@ -39,6 +39,17 @@ describe('scan server', () => {
     expect(options.headers['x-goog-api-key']).toBe('test-key');
     expect(JSON.parse(options.body)).toMatchObject({ model: 'gemini-helium', store: false });
   });
+  it('asks for low thinking and does not demand empty fields, to stay fast', async () => {
+    await send();
+    const body = JSON.parse(fetch.mock.calls[0][1].body);
+    expect(body.generation_config).toEqual({ thinking_level: 'low' });
+    expect(body.response_format.schema.properties.fields.required).toBeUndefined();
+  });
+  it('fills in fields the AI left out as empty', async () => {
+    const { fields } = await (await send()).json();
+    expect(Object.keys(fields)).toHaveLength(18);
+    expect(fields.serial).toEqual({ value: null, confidence: 'low', printed: false });
+  });
   it('rejects a wrong or missing passcode without calling the AI', async () => {
     expect(await code(await send({ passcode: 'wrong' }))).toEqual([401, 'passcode']);
     expect(await code(await send({ passcode: '' }))).toEqual([401, 'passcode']);

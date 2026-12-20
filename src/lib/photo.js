@@ -7,7 +7,14 @@ export function fitWithin(width, height, limit = LONG_EDGE) {
 
 // Redraws the picture at a smaller size. The new file has no hidden data such as GPS location.
 export async function shrinkPhoto(source) {
-  const bitmap = await createImageBitmap(source, { imageOrientation: 'from-image' });
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(source, { imageOrientation: 'from-image' });
+  } catch {
+    const error = new Error('This phone cannot open that photo file. Use a normal JPEG photo, or take a screenshot of it and choose that.');
+    error.forUser = true;
+    throw error;
+  }
   const canvas = document.createElement('canvas');
   Object.assign(canvas, fitWithin(bitmap.width, bitmap.height));
   canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
