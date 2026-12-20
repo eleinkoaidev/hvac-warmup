@@ -30,6 +30,35 @@ function say(text, isProblem = false) {
   $('scan-status').className = `my-4 text-lg font-bold ${isProblem ? 'red' : 'text-white'}`;
 }
 
+// Covers the screen while a photo is being read, so it is clear the tap worked.
+let busyTimer = null;
+let busyUrl = null;
+function showBusy(text, photo = null) {
+  if (!busyTimer) {
+    const started = Date.now();
+    const tick = () => { $('busy-seconds').textContent = `${Math.round((Date.now() - started) / 1000)} seconds`; };
+    tick();
+    busyTimer = setInterval(tick, 1000);
+  }
+  if (photo) {
+    if (busyUrl) URL.revokeObjectURL(busyUrl);
+    busyUrl = URL.createObjectURL(photo);
+    $('busy-photo').src = busyUrl;
+  }
+  $('busy-photo').hidden = !busyUrl;
+  $('scan-busy').hidden = false;
+  $('busy-text').textContent = text;
+}
+
+function hideBusy() {
+  clearInterval(busyTimer);
+  busyTimer = null;
+  $('scan-busy').hidden = true;
+  $('busy-photo').removeAttribute('src');
+  if (busyUrl) URL.revokeObjectURL(busyUrl);
+  busyUrl = null;
+}
+
 async function showQueue() {
   const queue = await getAll('queue');
   $('queue').hidden = queue.length === 0;
@@ -54,7 +83,7 @@ async function send(photo, queueId = null) {
   const passcode = localStorage.getItem(PASSCODE_KEY);
   if (!passcode) return askPasscode(photo, queueId, 'Enter the team passcode to scan.');
 
-  say('Reading the nameplate...');
+  showBusy('Reading the nameplate', photo);
   const started = performance.now();
   const image = await toBase64(photo);
   let response;
@@ -87,6 +116,7 @@ async function send(photo, queueId = null) {
     const advice = body.photo.problems.map((p) => ADVICE[p]).filter(Boolean).join(' ');
     return say(`${advice || 'The plate could not be read.'} Please take another photo.`, true);
   }
+  hideBusy();
   say('');
   $('scan-time').textContent = `Read in ${((performance.now() - started) / 1000).toFixed(1)} seconds.`;
   return showResult(body, photo, queueId !== null);
@@ -102,6 +132,7 @@ async function run(work) {
     console.error(error);
     say(error.forUser ? error.message : 'Something went wrong. Try again.', true);
   } finally {
+    hideBusy();
     busy = false;
   }
 }
@@ -109,7 +140,8 @@ async function run(work) {
 const scanPicture = (source) => run(async () => {
   quiet();
   $('scan-result').hidden = true;
-  say('Preparing the photo...');
+  say('');
+  showBusy('Preparing the photo');
   await send(await shrinkPhoto(source));
 });
 

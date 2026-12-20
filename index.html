@@ -189,6 +189,15 @@
       </div>
 
       <div id="scan-status" class="my-4 text-lg font-bold text-white" role="status"></div>
+      <div id="scan-busy" class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-6" hidden>
+        <div class="panel w-full max-w-sm text-center">
+          <img id="busy-photo" alt="The photo being read" class="mx-auto mb-5 max-h-56 rounded-xl" hidden>
+          <div class="mx-auto mb-4 size-14 animate-spin rounded-full border-4 border-gray-600 border-t-attic-yellow"></div>
+          <p id="busy-text" class="text-2xl font-bold text-white" role="status"></p>
+          <p id="busy-seconds" class="mt-2 text-lg text-gray-200" aria-hidden="true"></p>
+          <p class="mt-2 text-sm text-gray-300">This can take 15 seconds or so. Keep the app open.</p>
+        </div>
+      </div>
 
       <div id="passcode-box" class="panel mb-4" hidden>
         <form id="passcode-form">
